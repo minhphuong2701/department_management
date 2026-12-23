@@ -57,12 +57,16 @@ php artisan key:generate
 Mở file `.env` (file này đã được `.gitignore`) và điền thông tin kết nối MySQL local của bạn:
 
 ```ini
+APP_TIMEZONE=UTC
+APP_DISPLAY_TIMEZONE=Asia/Ho_Chi_Minh
+
 DB_CONNECTION=mysql
 DB_HOST=127.0.0.1
 DB_PORT=3306
 DB_DATABASE=workvia
 DB_USERNAME=workvia_user
 DB_PASSWORD=<mat_khau_local_cua_ban>
+DB_TIMEZONE=+00:00
 ```
 
 ---
@@ -117,3 +121,4 @@ php artisan test
 - **`CommandNotFoundException` cho `php` / `composer` / `mysql`:** Kiểm tra lại User PATH và khởi động lại VS Code / PowerShell.
 - **`SQLSTATE[HY000] [1045] Access denied`:** Kiểm tra lại `DB_USERNAME`, `DB_PASSWORD`, host (`127.0.0.1` vs `localhost`) và đã chạy `FLUSH PRIVILEGES;` chưa.
 - **Port `8000` bị chiếm:** Chạy trên cổng khác, ví dụ `php artisan serve --port=8001`.
+- **CodeGraph (tùy chọn):** Xem [docs/CODEGRAPH.md](CODEGRAPH.md) nếu muốn dùng phân tích đồ thị mã nguồn; ứng dụng không phụ thuộc CodeGraph để chạy hay test.

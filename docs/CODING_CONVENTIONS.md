@@ -81,7 +81,15 @@ public function submitReport(DepartmentTask $task, User $actor, array $payload):
 
 ---
 
-## 4. Quy ước Bảo mật (Security Checklist)
+## 4. Quy ước Timezone (Bắt buộc)
+
+- **Lưu trữ & Xử lý nội bộ (DB + Scheduler):** Luôn dùng **UTC** (`APP_TIMEZONE=UTC`, MySQL session `DB_TIMEZONE=+00:00`).
+- **Hiển thị & Nhập liệu người dùng:** Quy đổi sang **`Asia/Ho_Chi_Minh`** (`config('app.display_timezone')`).
+  - Ví dụ: Người dùng nhập `2026-12-25 17:00:00` (`Asia/Ho_Chi_Minh`) → lưu DB `2026-12-25 10:00:00` (`UTC`) → hiển thị lại `2026-12-25 17:00:00` (`Asia/Ho_Chi_Minh`).
+
+---
+
+## 5. Quy ước Bảo mật (Security Checklist)
 
 1. **Mass Assignment:** Luôn khai báo `$fillable` rõ ràng trên Model; không truyền `$request->all()` vào `create()`/`update()`, chỉ dùng `$request->validated()`.
 2. **SQL Injection & XSS:** Dùng Eloquent / query binding; trên Blade mặc định dùng `{{ $value }}`, tránh `{!! ... !!}` với dữ liệu người dùng (`NFR-03`).

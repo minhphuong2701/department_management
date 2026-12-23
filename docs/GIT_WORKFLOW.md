@@ -68,7 +68,7 @@ git push -u origin feature/W2-1-account-management
 - `.env`, `.env.local`, `.env.backup` và mọi mật khẩu / token / API key.
 - `vendor/`, `node_modules/`, `public/build/`.
 - File log (`storage/logs/*.log`), file SQLite tạm (`database/*.sqlite`), database dump (`.sql`).
-- File cấu hình IDE cá nhân (`.vscode/`, `.idea/`).
+- File cấu hình IDE cá nhân (`.vscode/`, `.idea/`) và local index CodeGraph (`.codegraph/`).
 
 ---
 

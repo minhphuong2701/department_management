@@ -6,7 +6,7 @@
 
 ## 1. Bảng phân chia trách nhiệm 5 thành viên
 
-| Member | Module | FR / NFR (theo SRS 2.0) | Tables (theo SDD 2.0) | Routes | Views |
+| Member | Module | FR / NFR (theo SRS 2.1) | Tables (theo ERD 2.1 / SDD 2.0) | Routes | Views |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **TV1** | System Foundation: Setup, Auth, Authorization, Account, Session, Shared UI/Export, Audit Logs | `FR-01`, `FR-03`–`FR-09`, `FR-58`–`FR-60` *(shared export utility)*; `NFR-01`, `NFR-02`, `NFR-03`, `NFR-08`, `NFR-09`, `NFR-13` | `roles`, `users`, `audit_logs` | `routes/web.php`, `routes/auth.php`, `routes/admin.php` | `layouts/`, `components/`, `partials/`, `errors/`, `auth/`, `admin/` |
 | **TV2** | Organization & Dashboard: Departments, Positions, Employees, Manager Appointment, Dashboard & Statistics | `FR-02`, `FR-10`–`FR-18`, `FR-42`–`FR-45`, `FR-58`–`FR-60` *(org/report exports)*; `NFR-04`, `NFR-05`, `NFR-07` | `departments`, `employees`, `positions` | `routes/organization.php`, `routes/dashboard.php` | `organization/`, `dashboard/` |
@@ -27,7 +27,9 @@ Các file dưới đây ảnh hưởng trực tiếp tới toàn nhóm; **không
   - `NotificationService` (TV5 xây dựng interface/contract sớm để TV3 và TV4 gọi trong cùng `DB::transaction()`).
   - Shared Excel Export Utility (`app/Exports/`, TV1 cung cấp chuẩn chung, TV2/TV3/TV4 gọi theo Query Scope).
   - `AuditLogService` (TV1 cung cấp để các module ghi nhận thao tác quan trọng theo `NFR-09`).
-- **Database Schema chung:** Quan hệ vòng giữa `departments.manager_employee_id` ↔ `employees.department_id` (TV2) và liên kết `employees.user_id` ↔ `users.id` (TV1 + TV2 phối hợp).
+- **Database Schema chung (theo SRS 2.1 & ERD 2.1):**
+  - Quan hệ vòng giữa `departments.manager_employee_id` ↔ `employees.department_id` (TV2) và liên kết `employees.user_id` ↔ `users.id` (TV1 + TV2 phối hợp: `MANAGER`/`EMPLOYEE` bắt buộc có hồ sơ; `ADMIN`/`DIRECTOR` có thể không có hồ sơ; thay trưởng phòng cập nhật quyền cả hai người cùng lúc khi không còn trách nhiệm mở).
+  - Thay đổi hạn/nội dung công việc ghi vào `audit_logs.safe_metadata` (`BR-08`, ERD02) bên cạnh `task_histories`.
 
 ---
 

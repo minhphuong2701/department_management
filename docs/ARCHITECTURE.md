@@ -1,6 +1,6 @@
 # Workvia — Kiến trúc hệ thống (Architecture Guide)
 
-> **Tài liệu nguồn (Source of Truth):** Mọi yêu cầu nghiệp vụ, thiết kế kỹ thuật và lược đồ dữ liệu chính thức nằm tại `srs/srs.pdf` (v2.0), `srs/sdd.pdf` (v2.0) và `srs/diagram.md`. Tài liệu này hướng dẫn cách tổ chức và triển khai mã nguồn bám sát SDD cho nhóm 5 thành viên.
+> **Tài liệu nguồn (Source of Truth):** Mọi yêu cầu nghiệp vụ, thiết kế kỹ thuật và lược đồ dữ liệu chính thức nằm tại `srs/srs.pdf` (v2.1 — 20/12/2026), `srs/sdd.pdf` (v2.0 — 16/12/2026) và `srs/diagram.drawio.html` (44 trang UML & ERD v2.1). Tài liệu này hướng dẫn cách tổ chức và triển khai mã nguồn bám sát SDD cho nhóm 5 thành viên.
 
 ---
 
@@ -136,7 +136,12 @@ flowchart LR
   - TV3: `department_tasks`, `department_task_reports`, `task_histories`
   - TV4: `tasks`, `task_submissions`, `task_attachments`
   - TV5: `meetings`, `meeting_participants`, `notifications`, `announcements`, `deadline_reminders`
-  - **Ràng buộc cốt lõi:** `users` và `employees` tách riêng (`1:0..1`); đăng nhập bằng `username` (không dùng `email`); không xóa vật lý dữ liệu đã phát sinh nghiệp vụ (`BR-09`, khóa ngoại `RESTRICT`).
+  - **Ràng buộc cốt lõi (SRS 2.1 / ERD 2.1):** `users` và `employees` tách riêng (`1:0..1`: `MANAGER` và `EMPLOYEE` bắt buộc có hồ sơ, `ADMIN` và `DIRECTOR` có thể không có hồ sơ); đăng nhập bằng `username` (không dùng `email`); không xóa vật lý dữ liệu đã phát sinh nghiệp vụ (`BR-09`, khóa ngoại `RESTRICT`).
+- **Quy chuẩn Timezone (SDD 2.0 Mục 5 & 8.3, ERD 2.1):**
+  - Ứng dụng và kết nối MySQL lưu thời gian theo **UTC** (`APP_TIMEZONE=UTC`, `DB_TIMEZONE=+00:00`).
+  - Giao diện hiển thị và người dùng nhập theo giờ Việt Nam (**`Asia/Ho_Chi_Minh`**, `APP_DISPLAY_TIMEZONE=Asia/Ho_Chi_Minh`).
+  - Scheduler (`reminders:scan`) xử lý mốc thời gian theo **UTC**.
+- **Chi tiết thiết kế Migration:** Xem [docs/DATABASE_MIGRATION_PLAN.md](DATABASE_MIGRATION_PLAN.md).
 - **Authentication (dự kiến theo SDD Mục 6.1):** Session-based, mật khẩu băm `bcrypt`/`Argon2id`, `must_change_password` cho lần đăng nhập đầu, `session_version` để vô hiệu phiên cũ ngay khi khóa/reset mật khẩu. Không có chức năng tự đăng ký.
 - **Authorization (dự kiến theo SDD Mục 9):** Middleware + Policy + Query Scope ở Backend. Kiểm tra lại quyền bên trong transaction đối với các thao tác phê duyệt/nộp báo cáo.
 - **Transaction Management (dự kiến theo SDD Mục 6.3 & 8.1):** Mọi thao tác thay đổi trạng thái, bổ nhiệm, nghiệm thu, nộp báo cáo, tạo nhắc hạn đều bọc trong `DB::transaction()` kèm `lockForUpdate()` và ghi `notifications` trong cùng transaction (rollback đồng bộ nếu lỗi — `NFR-11`).

@@ -14,20 +14,22 @@
 
 Before writing or modifying feature code, read the relevant sections of:
 
-1. `srs/srs.pdf` — Official Functional Requirements (`FR-*`), Business Rules (`BR-*`), Non-Functional Requirements (`NFR-*`), Actors, and Out-of-Scope items.
-2. `srs/sdd.pdf` — Official Architecture, Database Design (17 tables), State Transitions, Security, and Testing Strategy.
-3. `srs/diagram.md` — Official Diagrams reference.
-4. `docs/ARCHITECTURE.md` — Folder structure, layers, and implementation status.
+1. `srs/srs.pdf` — Official Functional Requirements (`FR-*`), Business Rules (`BR-*`), Non-Functional Requirements (`NFR-*`), Actors, Acceptance Criteria (`AC-*`), and Out-of-Scope items (v2.1).
+2. `srs/sdd.pdf` — Official Architecture, Database Design (17 tables), State Transitions, Security, and Testing Strategy (v2.0).
+3. `srs/diagram.drawio.html` — Official UML & ERD Diagrams (44 pages: UC, SD, AD, CD, ERD00–ERD04 v2.1).
+4. `docs/ARCHITECTURE.md` — Folder structure, layers, timezone policy, and implementation status.
 5. `docs/CODING_CONVENTIONS.md` — PSR-12, Laravel conventions, naming, and security checklist.
 6. `docs/GIT_WORKFLOW.md` — Branching, commit messages, and PR rules.
 7. `docs/MODULE_OWNERSHIP.md` — Module boundaries and shared file coordination.
+8. `docs/DATABASE_MIGRATION_PLAN.md` — 17-table ERD schema, migration dependency order, constraints, and Prompt 04 readiness.
+9. `docs/CODEGRAPH.md` — Local CodeGraph CLI & Antigravity MCP usage guide.
 
 ---
 
 ## 3. Development Rules
 
 - **Strict Source of Truth:** Follow SRS for business logic, SDD for technical design, and ERD for schema. Never invent features outside SRS (no public registration, no leave/request forms `FR-32–38`, no internal mailbox `FR-52–54`/`FR-61–67`).
-- **Database Integrity:** Never alter ERD schema arbitrarily. Keep `users` and `employees` separate (`1:0..1`). Authenticate with `username`, not `email`. Never physically delete records with business history (`BR-09`).
+- **Database Integrity:** Never alter ERD schema arbitrarily. Keep `users` and `employees` separate (`1:0..1`: `MANAGER`/`EMPLOYEE` must have an employee profile; `ADMIN`/`DIRECTOR` may omit one per SRS 2.1 `FR-04`/`BR-01`). Authenticate with `username`, not `email`. Store timestamps in UTC (`APP_TIMEZONE=UTC`, `DB_TIMEZONE=+00:00`) and display in `Asia/Ho_Chi_Minh`. Never physically delete records with business history (`BR-09`).
 - **Module Boundaries:** Only edit files within the assigned member's module unless explicitly approved. Never overwrite uncommitted user work or modify `srs/`.
 - **Dependencies & Secrets:** Never add/upgrade dependencies or modify `composer.lock`/`package-lock.json` without approval. Never commit `.env`, passwords, tokens, `vendor/`, `node_modules/`, or `public/build/`.
 - **Git Safety:** Never run `git reset --hard`, `git clean -fd`, `git push --force`, or push/merge/create PRs unless explicitly instructed.
@@ -57,7 +59,26 @@ Before writing or modifying feature code, read the relevant sections of:
 
 ---
 
-## 6. Definition of Done
+## 6. CodeGraph Usage Policy
+
+1. Read relevant business/design documentation (`srs/`, `docs/`) before writing code.
+2. Check CodeGraph index status (`codegraph status`) before analyzing multi-file changes.
+3. Use CodeGraph (`codegraph_explore` MCP tool or `codegraph` CLI) for feature implementation, bug fixing, refactoring, database migration changes, shared component changes, authentication/authorization changes, cross-module changes, and code review.
+4. Search for existing classes, methods, or logic before creating new components to avoid duplication.
+5. Run impact analysis (`codegraph impact` / `codegraph_explore`) before renaming classes/methods, changing public method signatures, altering database columns or Eloquent relationships, deleting files, or editing shared components.
+6. Inspect callers, callees, and dependencies when supported by the installed CodeGraph version.
+7. Always verify critical findings by reading actual source code directly.
+8. Run `codegraph sync` after significant code changes if the index is not automatically updated.
+9. Run relevant PHPUnit tests and frontend builds after edits.
+10. Never delete code solely because CodeGraph reports no references (Laravel uses dynamic resolution, Facades, Blade components, and container bindings).
+11. Never treat CodeGraph as the source of truth for business rules (SRS/SDD/ERD govern business requirements).
+12. If CodeGraph is unavailable, fall back to direct source inspection/search and note the limitation honestly.
+13. Never let missing CodeGraph block teammates from running the application or tests.
+14. Never commit `.codegraph/` local index, SQLite cache, or personal MCP configuration.
+
+---
+
+## 7. Definition of Done
 
 A task is done only when:
 
