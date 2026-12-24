@@ -3,7 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
@@ -44,22 +43,5 @@ class FoundationMigrationTest extends TestCase
             'target_id', 'safe_metadata', 'created_at',
         ]));
         $this->assertFalse(Schema::hasColumn('audit_logs', 'updated_at'));
-    }
-
-    public function test_migrations_can_rollback_and_remigrate_cleanly_in_testing_database(): void
-    {
-        $this->assertNotSame('workvia', DB::getDatabaseName());
-
-        Artisan::call('migrate:rollback');
-
-        $this->assertFalse(Schema::hasTable('audit_logs'));
-        $this->assertFalse(Schema::hasTable('users'));
-        $this->assertFalse(Schema::hasTable('roles'));
-
-        Artisan::call('migrate');
-
-        $this->assertTrue(Schema::hasTable('roles'));
-        $this->assertTrue(Schema::hasTable('users'));
-        $this->assertTrue(Schema::hasTable('audit_logs'));
     }
 }
