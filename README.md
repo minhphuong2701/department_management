@@ -115,7 +115,7 @@ npm.cmd run dev
 
 ## 9. Automated Testing
 
-Mọi test đều đi qua lớp bảo vệ fail-fast `Tests\Support\TestingDatabaseGuard` (chạy trước `RefreshDatabase`) để bảo đảm không bao giờ chạy lệnh phá hủy lên database development `workvia`.
+Các automated test kế thừa `Tests\TestCase` đều đi qua lớp bảo vệ fail-fast `Tests\Support\TestingDatabaseGuard` (chạy trước `RefreshDatabase`, kiểm tra `APP_ENV`, từ chối `DB_URL` override và xác minh live `SELECT DATABASE()` / `CURRENT_USER()` khi dùng MySQL) nhằm ngăn chạy nhầm lệnh phá hủy lên `workvia`. *(Lưu ý: Guard chỉ bảo vệ các test kế thừa `Tests\TestCase`, không thay thế cẩn trọng khi chạy trực tiếp lệnh Artisan CLI ngoài phạm vi test.)*
 
 ```powershell
 # Bộ test nhanh trên SQLite in-memory
@@ -164,5 +164,6 @@ php artisan test
 
 ## 13. Current Implementation Status
 
-- **Đã hoàn thành (`W1-1`):** Khởi tạo Laravel 13, cấu trúc thư mục & route modular cho 6 thành viên, cấu hình MySQL + UTC timezone, Database Foundation của TV1 (`roles`, `users`, `audit_logs`, `RoleCode`, `Role`/`User`/`AuditLog` models, `UserFactory`, `RoleSeeder`, `DevelopmentUserSeeder`, `DatabaseSeeder`), `TestingDatabaseGuard`, 31 automated tests và bộ tài liệu phát triển.
-- **Chưa triển khai (các giai đoạn tiếp theo):** Authentication (Login/Logout/Password), Authorization (Middleware/Policy), `AuditLogService`, giao diện Tabler + Bootstrap 5, và toàn bộ module nghiệp vụ TV2–TV6.
+- **Trạng thái tổng thể `W1-1`:** **`IN PROGRESS`**
+- **Đã hoàn thành giai đoạn nền tảng (`W1-1.1` đến `W1-1.6`):** Khởi tạo Laravel 13, cấu trúc thư mục & route modular cho 6 thành viên, cấu hình MySQL + UTC timezone, Database Foundation của TV1 (`roles`, `users`, `audit_logs`, `RoleCode`, `Role`/`User`/`AuditLog` models, `UserFactory`, `RoleSeeder`, `DevelopmentUserSeeder`, `DatabaseSeeder`), `TestingDatabaseGuard`, automated tests (SQLite & MySQL integration) và bộ tài liệu phát triển.
+- **Các phần còn lại của `W1-1` & giai đoạn tiếp theo (chưa triển khai):** Authentication (Login/Logout/Password), Authorization (Middleware/Policy), Common Blade Layout & Shared Components (Tabler + Bootstrap 5), `AuditLogService`, tích hợp đủ 4 tài khoản mẫu cùng TV2 (`employees`), và toàn bộ module nghiệp vụ TV2–TV6.
