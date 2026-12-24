@@ -5,7 +5,7 @@
 > - `srs/sdd.pdf` — Phiên bản **2.0** (16/12/2026), Mục 5 & Mục 10
 > - `srs/diagram.drawio.html` — Mô hình dữ liệu **2.1** (`ERD00`–`ERD04`, `CD01`–`CD07`)
 >
-> **Trạng thái hiện tại:** Chỉ lập kế hoạch chi tiết cho **Prompt 04**. Chưa tạo migration nghiệp vụ và chưa chạy `php artisan migrate`.
+> **Trạng thái hiện tại (W1-1.6 — Prompt 04):** Đã triển khai hoàn chỉnh **3 bảng nền tảng thuộc TV1** (`roles`, `users`, `audit_logs`), `RoleCode` enum, Models, `UserFactory`, `RoleSeeder`, `DevelopmentUserSeeder` và 22 automated tests. 14 bảng còn lại của **TV2–TV6** đang chờ các thành viên triển khai theo đúng thứ tự phụ thuộc bên dưới. Không tạo bảng `scheduler_runs`.
 
 ---
 
@@ -48,10 +48,10 @@
 | 13 | `meetings` | TV5 | `id`, `organizer_id FK`, `title VARCHAR(255)`, `description TEXT`, `start_at DATETIME`, `end_at DATETIME`, `location_or_link VARCHAR(512)`, `status VARCHAR(32)`, `summary TEXT NULL`, `version_no INT`, `cancelled_at DATETIME NULL`, `completed_at DATETIME NULL` | ERD04, SDD 5.4 |
 | 14 | `meeting_participants` | TV5 | `id`, `meeting_id FK U1`, `user_id FK U1`, `response_status VARCHAR(32)`, `responded_at DATETIME NULL`, `is_active_invite BOOL` | ERD04, SDD 5.4 |
 | 15 | `announcements` | TV5 | `id`, `author_id FK`, `scope VARCHAR(32)`, `department_id FK NULL`, `title VARCHAR(255)`, `content TEXT`, `published_at DATETIME` | ERD04, SDD 5.3 |
-| 16 | `notifications` | TV5 | `id`, `event_key VARCHAR(191) U1`, `user_id FK U1`, `title VARCHAR(255)`, `summary TEXT`, `target_type VARCHAR(64)`, `target_id BIGINT`, `read_at DATETIME NULL`, `created_at DATETIME` | ERD04, SDD 5.3 |
-| 17 | `deadline_reminders` | TV5 | `id`, `target_type VARCHAR(32) U1`, `target_id BIGINT U1`, `recipient_id FK U1`, `reminder_type VARCHAR(32) U1`, `deadline_at DATETIME U1`, `event_key VARCHAR(191)`, `created_at DATETIME` | ERD04, SDD 5.5 |
+| 16 | `notifications` | TV6 | `id`, `event_key VARCHAR(191) U1`, `user_id FK U1`, `title VARCHAR(255)`, `summary TEXT`, `target_type VARCHAR(64)`, `target_id BIGINT`, `read_at DATETIME NULL`, `created_at DATETIME` | ERD04, SDD 5.3 |
+| 17 | `deadline_reminders` | TV6 | `id`, `target_type VARCHAR(32) U1`, `target_id BIGINT U1`, `recipient_id FK U1`, `reminder_type VARCHAR(32) U1`, `deadline_at DATETIME U1`, `event_key VARCHAR(191)`, `created_at DATETIME` | ERD04, SDD 5.5 |
 
-*(Bảng tùy chọn trong SDD 5.5: `scheduler_runs` — không xuất hiện trong ERD00 17 bảng; có thể thay bằng log ứng dụng hoặc bổ sung sau nếu nhóm thống nhất.)*
+*(Quyết định đã chốt: Giữ đúng 17 bảng nghiệp vụ theo ERD00 2.1; **không** tạo bảng `scheduler_runs`.)*
 
 ---
 
@@ -66,13 +66,14 @@ Phân biệt rõ với 17 bảng nghiệp vụ:
 
 ---
 
-## 5. Table Ownership
+## 5. Table Ownership (6 thành viên: TV1–TV6)
 
-- **TV1:** `roles`, `users`, `audit_logs`
-- **TV2:** `positions`, `departments`, `employees`
-- **TV3:** `department_tasks`, `department_task_reports`, `task_histories`
-- **TV4:** `tasks`, `task_submissions`, `task_attachments`
-- **TV5:** `meetings`, `meeting_participants`, `announcements`, `notifications`, `deadline_reminders`
+- **TV1 (Đã triển khai W1-1.6):** `roles`, `users`, `audit_logs`
+- **TV2 (Chờ triển khai):** `departments`, `positions`, `employees`
+- **TV3 (Chờ triển khai):** `department_tasks`, `department_task_reports`, `task_histories`
+- **TV4 (Chờ triển khai):** `tasks`, `task_submissions`, `task_attachments`
+- **TV5 (Chờ triển khai):** `meetings`, `meeting_participants`, `announcements`
+- **TV6 (Chờ triển khai):** `notifications`, `deadline_reminders`
 
 ---
 
@@ -229,9 +230,9 @@ flowchart TD
 
 ## 19. Cross-Module Dependencies
 
-- **TV1 ↔ TV2:** `employees.user_id` → `users.id` và `departments.manager_employee_id` → `employees.id`; khi thay trưởng phòng (`FR-12`) phải cập nhật `departments.manager_employee_id` và `users.role_id` của cả trưởng phòng cũ & mới trong cùng transaction.
+- **TV1 ↔ TV2:** `users.id` (`BIGINT UNSIGNED`) ↔ `employees.user_id` (`BIGINT UNSIGNED NULL UNIQUE`, FK `ON DELETE RESTRICT`); `Employee::user()` (`BelongsTo`) và `User::employee()` (`HasOne`, bổ sung sau khi TV2 tạo `Employee` model). `ADMIN`/`DIRECTOR` có thể không có hồ sơ; `MANAGER`/`EMPLOYEE` bắt buộc có hồ sơ (`BR-01`). Khi thay trưởng phòng (`FR-12`), phải đồng bộ `departments.manager_employee_id`, `users.role_id` của cả hai người **và vô hiệu hóa/cập nhật hiệu lực session (`session_version`)** cho tài khoản bị ảnh hưởng (phối hợp với tầng Authentication/Authorization).
 - **TV3 ↔ TV4:** `task_histories` và `task_attachments` phục vụ chung cả `department_tasks`/`department_task_reports` (TV3) và `tasks`/`task_submissions` (TV4).
-- **TV5 ↔ TV3/TV4:** `notifications` và `deadline_reminders` tham chiếu logic (`target_type`, `target_id`) tới `DEPARTMENT_TASK` / `TASK` / `MEETING`.
+- **TV6 ↔ TV3/TV4/TV5:** `notifications` và `deadline_reminders` tham chiếu logic (`target_type`, `target_id`) tới `DEPARTMENT_TASK` / `TASK` / `MEETING`.
 
 ---
 

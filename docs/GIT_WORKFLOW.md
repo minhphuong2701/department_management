@@ -1,6 +1,6 @@
 # Workvia — Quy trình làm việc với Git (Git Workflow)
 
-> Áp dụng mô hình **Git Flow rút gọn** cho nhóm 5 thành viên trong 6 tuần.
+> Áp dụng mô hình **Git Flow rút gọn** cho nhóm 6 thành viên (TV1–TV6) trong 6 tuần.
 
 ---
 

@@ -1,6 +1,6 @@
 # Workvia — Kiến trúc hệ thống (Architecture Guide)
 
-> **Tài liệu nguồn (Source of Truth):** Mọi yêu cầu nghiệp vụ, thiết kế kỹ thuật và lược đồ dữ liệu chính thức nằm tại `srs/srs.pdf` (v2.1 — 20/12/2026), `srs/sdd.pdf` (v2.0 — 16/12/2026) và `srs/diagram.drawio.html` (44 trang UML & ERD v2.1). Tài liệu này hướng dẫn cách tổ chức và triển khai mã nguồn bám sát SDD cho nhóm 5 thành viên.
+> **Tài liệu nguồn (Source of Truth):** Mọi yêu cầu nghiệp vụ, thiết kế kỹ thuật và lược đồ dữ liệu chính thức nằm tại `srs/srs.pdf` (v2.1 — 20/12/2026), `srs/sdd.pdf` (v2.0 — 16/12/2026) và `srs/diagram.drawio.html` (44 trang UML & ERD v2.1). Tài liệu này hướng dẫn cách tổ chức và triển khai mã nguồn bám sát SDD cho nhóm 6 thành viên (TV1–TV6).
 
 ---
 
@@ -48,8 +48,8 @@ flowchart TD
 ```
 
 ### Trạng thái triển khai
-- **Đã triển khai (W1-1.2 – W1-1.5):** Bộ khung Laravel 13, cấu trúc thư mục theo module (`app/`, `resources/`, `routes/`, `tests/`), cấu hình môi trường cơ bản và PHPUnit test mặc định.
-- **Dự kiến triển khai (theo SDD):** Migration/Model/Seeder 17 bảng nghiệp vụ (Prompt 04), Authentication & Authorization (W1-2+), các module nghiệp vụ TV2–TV5, Scheduler `reminders:scan`, xuất Excel `.xlsx` và tích hợp giao diện Tabler/Bootstrap.
+- **Đã triển khai (W1-1.2 – W1-1.6):** Bộ khung Laravel 13, cấu trúc thư mục theo module, cấu hình MySQL/UTC timezone, **Database Foundation TV1** (`roles`, `users`, `audit_logs` migrations, `RoleCode` enum, `Role`/`User`/`AuditLog` models, `UserFactory`, `RoleSeeder`, `DevelopmentUserSeeder`, `DatabaseSeeder`) và 22 automated tests.
+- **Dự kiến triển khai (theo SDD):** Migration/Model/Seeder 14 bảng còn lại của TV2–TV6, Authentication & Authorization (Prompt 06–07), các module nghiệp vụ TV2–TV6, Scheduler `reminders:scan`, xuất Excel `.xlsx` và tích hợp giao diện Tabler/Bootstrap.
 
 ---
 
@@ -81,13 +81,13 @@ routes/
 ├── organization.php        # TV2: Phòng ban, chức vụ, nhân viên, bổ nhiệm, điều chuyển
 ├── department-tasks.php    # TV3: Giao nhiệm vụ, tiếp nhận, báo cáo, xác nhận Director
 ├── tasks.php               # TV4: Công việc con, nộp kết quả, nghiệm thu, tệp đính kèm
-├── meetings.php            # TV5: Lịch họp, lời mời, phản hồi RSVP
-├── notifications.php       # TV5: Notification cá nhân & thông báo chung
+├── meetings.php            # TV5: Lịch họp, lời mời, phản hồi RSVP, thông báo chung
+├── notifications.php       # TV6: Notification cá nhân, chuông thông báo, số chưa đọc
 ├── dashboard.php           # TV2 (+ TV1 export): Dashboard, thống kê, báo cáo
-└── console.php             # Lịch tác vụ Scheduler (reminders:scan)
+└── console.php             # TV6: Lịch tác vụ Scheduler (reminders:scan)
 ```
 
-> **Ghi chú đối chiếu SDD Mục 4:** SDD minh họa `routes/modules/*.php` và nhóm `Controllers/Employee`, `Controllers/Report`. Dự án đặt trực tiếp 8 file route trong `routes/` và gom `Organization` (gồm Department, Position, Employee) + `Dashboard` (gồm Dashboard & Statistics) + `Admin` để khớp chính xác ranh giới 5 thành viên và giảm Git conflict.
+> **Ghi chú đối chiếu SDD Mục 4:** SDD minh họa `routes/modules/*.php` và nhóm `Controllers/Employee`, `Controllers/Report`. Dự án đặt trực tiếp 8 file route trong `routes/` và gom `Organization` (gồm Department, Position, Employee) + `Dashboard` (gồm Dashboard & Statistics) + `Admin` để khớp chính xác ranh giới 6 thành viên (TV1–TV6) và giảm Git conflict.
 
 ---
 
@@ -113,7 +113,8 @@ flowchart LR
     TV2["TV2: Organization & Dashboard"]
     TV3["TV3: Department Tasks"]
     TV4["TV4: Individual Tasks"]
-    TV5["TV5: Meetings, Notifications & Reminders"]
+    TV5["TV5: Meetings & Announcements"]
+    TV6["TV6: Notifications & Deadline Reminders"]
 
     TV2 --> TV1
     TV3 --> TV1
@@ -122,20 +123,23 @@ flowchart LR
     TV4 --> TV3
     TV5 --> TV1
     TV5 --> TV2
-    TV3 -. "gọi NotificationService" .-> TV5
-    TV4 -. "gọi NotificationService" .-> TV5
+    TV6 --> TV1
+    TV3 -. "gọi NotificationService" .-> TV6
+    TV4 -. "gọi NotificationService" .-> TV6
+    TV5 -. "gọi NotificationService" .-> TV6
 ```
 
 ---
 
 ## 7. Database, Auth, Authorization & Transaction Overview
 
-- **Database (17 bảng nghiệp vụ theo SDD Mục 5 + `scheduler_runs` tùy chọn):**
-  - TV1: `roles`, `users`, `audit_logs`
-  - TV2: `departments`, `employees`, `positions`
+- **Database (17 bảng nghiệp vụ theo ERD 2.1 / SDD 2.0 — không tạo `scheduler_runs`):**
+  - TV1: `roles`, `users`, `audit_logs` *(đã triển khai W1-1.6)*
+  - TV2: `departments`, `positions`, `employees`
   - TV3: `department_tasks`, `department_task_reports`, `task_histories`
   - TV4: `tasks`, `task_submissions`, `task_attachments`
-  - TV5: `meetings`, `meeting_participants`, `notifications`, `announcements`, `deadline_reminders`
+  - TV5: `meetings`, `meeting_participants`, `announcements`
+  - TV6: `notifications`, `deadline_reminders`
   - **Ràng buộc cốt lõi (SRS 2.1 / ERD 2.1):** `users` và `employees` tách riêng (`1:0..1`: `MANAGER` và `EMPLOYEE` bắt buộc có hồ sơ, `ADMIN` và `DIRECTOR` có thể không có hồ sơ); đăng nhập bằng `username` (không dùng `email`); không xóa vật lý dữ liệu đã phát sinh nghiệp vụ (`BR-09`, khóa ngoại `RESTRICT`).
 - **Quy chuẩn Timezone (SDD 2.0 Mục 5 & 8.3, ERD 2.1):**
   - Ứng dụng và kết nối MySQL lưu thời gian theo **UTC** (`APP_TIMEZONE=UTC`, `DB_TIMEZONE=+00:00`).

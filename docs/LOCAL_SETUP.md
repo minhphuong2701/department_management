@@ -94,7 +94,7 @@ Kiểm tra kết nối từ Laravel (truy vấn chỉ đọc):
 php artisan tinker --execute="dump(DB::select('SELECT 1 AS ok'), DB::select('SELECT DATABASE() AS db'));"
 ```
 
-> **Lưu ý giai đoạn hiện tại (W1-1):** Các migration nghiệp vụ của Workvia chưa được triển khai (sẽ thực hiện ở giai đoạn **Prompt 04** sau khi rà soát ERD). **Chưa chạy `php artisan migrate`** ở giai đoạn này để tránh tạo bảng mặc định không khớp ERD. Tạm thời giữ `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync` trong `.env`.
+> **Lưu ý migration & seeder (W1-1.6):** Nền tảng TV1 (`roles`, `users`, `audit_logs`) đã sẵn sàng. Sau khi xác minh kết nối `workvia`, có thể chạy `php artisan migrate` và `php artisan db:seed --class=RoleSeeder`. Để tạo tài khoản dev (`admin`, `director`), đặt `DEV_ADMIN_PASSWORD` và `DEV_DIRECTOR_PASSWORD` trong `.env` local (không commit) rồi chạy `php artisan db:seed --class=DevelopmentUserSeeder`. Để chạy PHPUnit (`sqlite :memory:`), cần bật `extension=pdo_sqlite` trong `php.ini`. Giữ `SESSION_DRIVER=file`, `CACHE_STORE=file`, `QUEUE_CONNECTION=sync`.
 
 ---
 
@@ -109,8 +109,13 @@ npm.cmd run dev
 # Hoặc kiểm tra build production:
 npm.cmd run build
 
-# Chạy bộ kiểm thử PHPUnit (dùng SQLite in-memory, an toàn với DB dev)
+# Chạy bộ kiểm thử PHPUnit nhanh (SQLite in-memory, được bảo vệ bởi TestingDatabaseGuard)
 php artisan test
+
+# (Tùy chọn) Chạy PHPUnit tích hợp trên MySQL test riêng workvia_testing:
+# 1. Tạo DB workvia_testing & user workvia_test_user (chỉ cấp quyền trên workvia_testing.*)
+# 2. Copy-Item .env.testing.example .env.testing và điền DB_PASSWORD local
+# 3. Chạy: .\vendor\bin\phpunit.bat -c phpunit.mysql.xml
 ```
 
 ---

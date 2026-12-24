@@ -1,6 +1,6 @@
 # Workvia — Quy ước lập trình (Coding Conventions)
 
-> Áp dụng cho toàn bộ 5 thành viên dự án Workvia nhằm đảm bảo tính nhất quán, dễ review PR và hạn chế xung đột Git.
+> Áp dụng cho toàn bộ 6 thành viên (TV1–TV6) dự án Workvia nhằm đảm bảo tính nhất quán, dễ review PR và hạn chế xung đột Git.
 
 ---
 
@@ -96,3 +96,4 @@ public function submitReport(DepartmentTask $task, User $actor, array $payload):
 3. **CSRF:** Mọi form `POST`/`PUT`/`PATCH`/`DELETE` đều phải có `@csrf`; mọi AJAX mutation gửi header `X-CSRF-TOKEN`.
 4. **Tệp đính kèm riêng tư (`NFR-10`):** Lưu trên disk `local` (`storage/app/private`), kiểm tra MIME thực tế & kích thước tối đa (`10 MB`), tên file do server sinh, tải xuống qua Controller có kiểm tra Policy (không expose qua `public/storage`).
 5. **Xuất Excel (`NFR-13`):** Áp dụng cùng Query Scope & bộ lọc với màn hình; xuất dữ liệu người dùng dưới dạng chuỗi văn bản (tránh Excel Formula Injection); không xuất cột nhạy cảm (`password`, `remember_token`, `session_version`).
+6. **Audit Log Privacy (`NFR-09`):** Khi ghi `audit_logs.safe_metadata`, **bắt buộc dùng allowlist theo từng loại sự kiện** (chỉ ghi các trường ngữ cảnh tối thiểu được duyệt như `role`, `old_deadline`, `new_deadline`, `reason`). Tuyệt đối không dump toàn bộ `$request->all()` hay model vào `safe_metadata`; không bao giờ lưu mật khẩu plaintext, password hash, access/session/remember token, `APP_KEY` hoặc DB credential.

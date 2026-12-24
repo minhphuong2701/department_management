@@ -4,7 +4,7 @@
 
 - **Project:** Workvia — Website quản lý phòng ban và quy trình nội bộ doanh nghiệp.
 - **Repository:** `D:\Project\department_management` (`https://github.com/minhphuong2701/department_management`)
-- **Team & Duration:** 5 members (TV1–TV5), 6-week academic project.
+- **Team & Duration:** 6 members (TV1–TV6), 6-week academic project.
 - **Stack:** PHP 8.4, Laravel 13.x (Fullstack Modular Monolith), MySQL 8.x (`utf8mb4_unicode_ci`), Blade SSR, Vite 7, PHPUnit 12, Tabler + Bootstrap 5 (UI phase).
 - **Environment Notes (Windows 11 / PowerShell):** Use `npm.cmd` instead of `npm` (do not lower system ExecutionPolicy). Do not modify existing MySQL server settings or unrelated databases.
 
@@ -51,11 +51,12 @@ Before writing or modifying feature code, read the relevant sections of:
 
 ## 5. Team Ownership Summary
 
-- **TV1 (Foundation):** Setup, Auth, Authorization, Accounts, Sessions, Shared Layout/Components, Shared Excel Utility, Audit Logs (`roles`, `users`, `audit_logs`).
-- **TV2 (Organization & Dashboard):** Departments, Positions, Employees, Manager Appointment, Dashboard & Statistics (`departments`, `employees`, `positions`).
+- **TV1 (Auth & System Foundation):** Setup, Auth, Authorization, Accounts, Sessions, Shared Layout/Components, Shared Excel Utility, Audit Logs (`roles`, `users`, `audit_logs`).
+- **TV2 (Organization & Dashboard):** Departments, Positions, Employees, Manager Appointment, Dashboard & Statistics (`departments`, `positions`, `employees`).
 - **TV3 (Department Tasks):** Director Assignment, Mandatory Manager Acceptance, Progress, Reports, Director Confirmation (`department_tasks`, `department_task_reports`, `task_histories`).
 - **TV4 (Individual Tasks):** Task Assignment, Execution, Submission Versions, Manager Review, Private Attachments (`tasks`, `task_submissions`, `task_attachments`).
-- **TV5 (Meetings & Notifications):** Meetings, Invitations/RSVP, Notifications, Announcements, Hourly Deadline Scheduler (`meetings`, `meeting_participants`, `notifications`, `announcements`, `deadline_reminders`).
+- **TV5 (Meetings & Announcements):** Meetings, Meeting Participants, RSVP, Company & Department Announcements (`meetings`, `meeting_participants`, `announcements`).
+- **TV6 (Notifications & Deadline Reminders):** Personal Notifications, Notification Bell, Unread Counter, Deadline Reminders, Hourly Scheduler (`notifications`, `deadline_reminders`).
 
 ---
 
