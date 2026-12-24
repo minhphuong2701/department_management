@@ -17,11 +17,27 @@ class TestingDatabaseGuard
     private const ALLOWED_LOCAL_HOSTS = ['127.0.0.1', 'localhost'];
 
     /**
-     * Validate the resolved Laravel application database configuration before any
-     * destructive test trait (RefreshDatabase, DatabaseMigrations, rollback) runs.
+     * @var list<string>
+     */
+    private const ALLOWED_MYSQL_CURRENT_USERS = [
+        'workvia_test_user@localhost',
+        'workvia_test_user@127.0.0.1',
+    ];
+
+    /**
+     * Validate the resolved Laravel application database configuration and, for MySQL,
+     * verify the live session target (SELECT DATABASE(), CURRENT_USER()) strictly BEFORE
+     * any destructive test trait (RefreshDatabase, DatabaseMigrations, rollback) runs.
      */
     public static function assertCurrentApplicationIsSafe(Application $app): void
     {
+        $envDbUrl = self::resolveEnvironmentDbUrl();
+        if ($envDbUrl !== '') {
+            throw new RuntimeException(
+                'Unsafe testing database configuration: DB_URL override is not permitted in testing.'
+            );
+        }
+
         $environment = (string) $app->environment();
         $config = $app->make('config');
         $connectionName = (string) $config->get('database.default', '');
@@ -34,6 +50,16 @@ class TestingDatabaseGuard
         }
 
         self::assertSafeConfiguration($environment, $connectionName, $connectionConfig);
+
+        if (($connectionConfig['driver'] ?? '') === 'mysql') {
+            $connection = $app->make('db')->connection($connectionName);
+            $row = $connection->selectOne('SELECT DATABASE() AS db, CURRENT_USER() AS current_usr');
+
+            self::assertVerifiedMysqlSession(
+                is_object($row) ? (string) ($row->db ?? '') : '',
+                is_object($row) ? (string) ($row->current_usr ?? '') : '',
+            );
+        }
     }
 
     /**
@@ -49,6 +75,19 @@ class TestingDatabaseGuard
         if ($environment !== 'testing') {
             throw new RuntimeException(
                 "Unsafe testing environment [{$environment}]: destructive database tests are only allowed in [testing]."
+            );
+        }
+
+        $url = trim((string) ($connectionConfig['url'] ?? ''));
+        if ($url !== '') {
+            throw new RuntimeException(
+                "Unsafe testing database configuration on [{$connectionName}]: DB_URL override is not permitted."
+            );
+        }
+
+        if (isset($connectionConfig['read']) || isset($connectionConfig['write'])) {
+            throw new RuntimeException(
+                "Unsafe testing database configuration on [{$connectionName}]: read/write host overrides are not permitted."
             );
         }
 
@@ -95,5 +134,41 @@ class TestingDatabaseGuard
         throw new RuntimeException(
             "Unsupported testing database driver [{$driver}] on connection [{$connectionName}]."
         );
+    }
+
+    /**
+     * Verify the live MySQL session reported by SELECT DATABASE() and SELECT CURRENT_USER().
+     */
+    public static function assertVerifiedMysqlSession(string $activeDatabase, string $currentUser): void
+    {
+        if ($activeDatabase !== self::ALLOWED_MYSQL_DATABASE) {
+            throw new RuntimeException(
+                "Unsafe live MySQL session database [{$activeDatabase}]: expected ["
+                .self::ALLOWED_MYSQL_DATABASE.'].'
+            );
+        }
+
+        if (! in_array($currentUser, self::ALLOWED_MYSQL_CURRENT_USERS, true)) {
+            throw new RuntimeException(
+                "Unsafe live MySQL session user [{$currentUser}]: only dedicated local testing user is permitted."
+            );
+        }
+    }
+
+    private static function resolveEnvironmentDbUrl(): string
+    {
+        $candidates = [
+            getenv('DB_URL'),
+            $_ENV['DB_URL'] ?? null,
+            $_SERVER['DB_URL'] ?? null,
+        ];
+
+        foreach ($candidates as $candidate) {
+            if (is_string($candidate) && trim($candidate) !== '') {
+                return trim($candidate);
+            }
+        }
+
+        return '';
     }
 }
