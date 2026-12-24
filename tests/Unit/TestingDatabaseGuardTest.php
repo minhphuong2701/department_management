@@ -13,6 +13,7 @@ class TestingDatabaseGuardTest extends TestCase
         TestingDatabaseGuard::assertSafeConfiguration('testing', 'sqlite', [
             'driver' => 'sqlite',
             'database' => ':memory:',
+            'url' => null,
         ]);
 
         $this->addToAssertionCount(1);
@@ -25,9 +26,38 @@ class TestingDatabaseGuardTest extends TestCase
             'host' => '127.0.0.1',
             'database' => 'workvia_testing',
             'username' => 'workvia_test_user',
+            'url' => '',
         ]);
 
         $this->addToAssertionCount(1);
+    }
+
+    public function test_rejects_db_url_override(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('DB_URL');
+
+        TestingDatabaseGuard::assertSafeConfiguration('testing', 'mysql', [
+            'driver' => 'mysql',
+            'host' => '127.0.0.1',
+            'database' => 'workvia_testing',
+            'username' => 'workvia_test_user',
+            'url' => 'mysql://workvia_user:secret@127.0.0.1:3306/workvia',
+        ]);
+    }
+
+    public function test_rejects_read_write_connection_overrides(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('read/write');
+
+        TestingDatabaseGuard::assertSafeConfiguration('testing', 'mysql', [
+            'driver' => 'mysql',
+            'host' => '127.0.0.1',
+            'database' => 'workvia_testing',
+            'username' => 'workvia_test_user',
+            'write' => ['host' => '127.0.0.1'],
+        ]);
     }
 
     public function test_rejects_development_workvia_database(): void
@@ -102,5 +132,29 @@ class TestingDatabaseGuardTest extends TestCase
             'driver' => 'sqlite',
             'database' => 'database/database.sqlite',
         ]);
+    }
+
+    public function test_verifies_live_mysql_session_database_and_user(): void
+    {
+        TestingDatabaseGuard::assertVerifiedMysqlSession('workvia_testing', 'workvia_test_user@localhost');
+        TestingDatabaseGuard::assertVerifiedMysqlSession('workvia_testing', 'workvia_test_user@127.0.0.1');
+
+        $this->addToAssertionCount(1);
+    }
+
+    public function test_rejects_unsafe_live_mysql_session_database(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('workvia');
+
+        TestingDatabaseGuard::assertVerifiedMysqlSession('workvia', 'workvia_test_user@localhost');
+    }
+
+    public function test_rejects_unsafe_live_mysql_session_user(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('workvia_user@localhost');
+
+        TestingDatabaseGuard::assertVerifiedMysqlSession('workvia_testing', 'workvia_user@localhost');
     }
 }
