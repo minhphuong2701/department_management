@@ -6,6 +6,10 @@ Route::get('/', function () {
     return view('welcome');
 });
 
+if (app()->environment('local')) {
+    Route::view('/layout-preview', 'dev.ui-preview')->name('dev.layout-preview');
+    Route::view('/guest-layout-preview', 'dev.guest-preview')->name('dev.guest-layout-preview');
+}
 require __DIR__.'/auth.php';
 require __DIR__.'/admin.php';
 require __DIR__.'/organization.php';

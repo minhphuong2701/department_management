@@ -1,11 +1,11 @@
-@import 'tailwindcss';
+/* Tabler UI (includes Bootstrap 5) */
+@import "@tabler/core/dist/css/tabler.min.css";
 
-@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
-@source '../../storage/framework/views/*.php';
-@source '../**/*.blade.php';
-@source '../**/*.js';
+/* Tabler Icons */
+@import "@tabler/icons-webfont/dist/tabler-icons.min.css";
 
-@theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
-}
+/* Workvia Design Tokens & Layout Styles */
+@import "./variables.css";
+@import "./layouts/common.css";
+@import "./layouts/sidebar.css";
+@import "./layouts/header.css";

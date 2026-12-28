@@ -1,0 +1,49 @@
+/* Workvia Top Header — aligned with srs/prototype/ui.css */
+.workvia-header {
+    min-height: var(--wv-header-height);
+    background-color: var(--wv-surface);
+    border-bottom: 1px solid var(--wv-border);
+    position: sticky;
+    top: 0;
+    z-index: 1020;
+}
+
+.workvia-header-divider {
+    width: 1px;
+    height: 24px;
+    background-color: var(--wv-border);
+}
+
+.workvia-icon-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: var(--wv-radius-sm);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--wv-muted);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.workvia-icon-btn:hover {
+    background-color: var(--wv-wash);
+    color: var(--wv-accent);
+}
+
+.workvia-avatar {
+    background-color: var(--wv-avatar-bg);
+    color: var(--wv-avatar-text);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.workvia-user-meta {
+    line-height: 1.25;
+}
