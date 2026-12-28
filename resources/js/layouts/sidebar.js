@@ -1,3 +1,5 @@
+import { Collapse } from '@tabler/core';
+
 /**
  * Sidebar keyboard & mobile collapse enhancements for Tabler vertical layout.
  */
@@ -19,11 +21,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('keydown', (event) => {
         if (event.key === 'Escape' && sidebarMenu.classList.contains('show')) {
-            const collapseInstance = window.bootstrap?.Collapse?.getInstance(sidebarMenu);
-            if (collapseInstance) {
-                collapseInstance.hide();
-                toggleBtn.focus();
-            }
+            const collapseInstance = Collapse.getOrCreateInstance(sidebarMenu, {
+                toggle: false,
+            });
+            collapseInstance.hide();
+            toggleBtn.focus();
         }
     });
 });
