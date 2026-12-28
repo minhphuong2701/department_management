@@ -20,6 +20,11 @@ class DatabaseSeeder extends Seeder
                 DevelopmentUserSeeder::class,
             ]);
         }
+        $this->call([
+    RoleSeeder::class,
+    DevelopmentUserSeeder::class,
+    OrganizationSeeder::class,
+]);
 
         // Integration hook for TV2-TV6 seeders (Organization, Tasks, Meetings, Notifications).
     }
