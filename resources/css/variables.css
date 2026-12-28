@@ -1,0 +1,80 @@
+/* Workvia Design Tokens — aligned with srs/prototype/ui.css (Inter font: SIL OFL / prototype licenses.txt) */
+@font-face {
+    font-family: 'Inter';
+    src: url('../fonts/Inter.woff2') format('woff2');
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+:root {
+    /* Core Brand & Semantic Colors */
+    --wv-primary: #146be5;
+    --wv-primary-hover: #0757c9;
+    --wv-accent: #0e64d7;
+    --wv-tint: #eaf3ff;
+    --wv-avatar-bg: #dbeafe;
+    --wv-avatar-text: #175fba;
+
+    /* Neutral Surfaces & Text */
+    --wv-background: #f5f7fb;
+    --wv-surface: #ffffff;
+    --wv-wash: #f8fafd;
+    --wv-text: #19283c;
+    --wv-text-secondary: #364457;
+    --wv-muted: #66768c;
+    --wv-disabled: #7a8a9e;
+    --wv-border: #e0e6ef;
+    --wv-border-hover: #a0b2ca;
+
+    /* Status Colors */
+    --wv-success: #07996f;
+    --wv-warning: #c26d00;
+    --wv-danger: #da3c49;
+    --wv-info: #7952cc;
+
+    /* Layout Dimensions */
+    --wv-sidebar-width: 244px;
+    --wv-header-height: 66px;
+    --wv-content-max-width: 1660px;
+
+    /* Radii & Shadows */
+    --wv-radius-sm: 6px;
+    --wv-radius-md: 7px;
+    --wv-radius-lg: 11px;
+    --wv-radius-modal: 13px;
+    --wv-shadow-card: 0 2px 4px rgba(37, 57, 96, 0.03), 0 1px 2px rgba(37, 57, 96, 0.02);
+    --wv-focus-ring: #519bff;
+
+    /* Typography */
+    --wv-font-sans: 'Inter', Arial, sans-serif;
+
+    /* Map Tabler Core CSS Variables to Workvia Tokens */
+    --tblr-font-sans-serif: var(--wv-font-sans);
+    --tblr-primary: var(--wv-primary);
+    --tblr-primary-rgb: 20, 107, 229;
+    --tblr-body-bg: var(--wv-background);
+    --tblr-body-color: var(--wv-text);
+    --tblr-secondary: var(--wv-muted);
+    --tblr-border-color: var(--wv-border);
+    --tblr-bg-surface: var(--wv-surface);
+    --tblr-card-border-radius: var(--wv-radius-lg);
+    --tblr-btn-border-radius: var(--wv-radius-md);
+}
+
+@media (min-width: 1550px) {
+    :root {
+        --wv-sidebar-width: 265px;
+    }
+}
+
+@media (max-width: 1260px) {
+    :root {
+        --wv-sidebar-width: 222px;
+    }
+}
+
+@media (max-width: 620px) {
+    :root {
+        --wv-header-height: 57px;
+    }
+}

@@ -1,0 +1,120 @@
+/* Workvia shared layout, typography, cards, tables & component refinements */
+body {
+    background-color: var(--wv-background);
+    color: var(--wv-text);
+    font-family: var(--wv-font-sans);
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+}
+
+.workvia-page-body {
+    padding-top: 1.25rem;
+    padding-bottom: 2.25rem;
+}
+
+.workvia-container {
+    max-width: var(--wv-content-max-width);
+}
+
+.workvia-page-header {
+    margin-bottom: 1.25rem;
+}
+
+.workvia-page-header .page-title {
+    font-size: 1.55rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--wv-text);
+}
+
+.workvia-breadcrumb-bar {
+    padding-top: 0.75rem;
+    padding-bottom: 0;
+}
+
+.workvia-breadcrumb-bar + .workvia-page-body {
+    padding-top: 0.75rem;
+}
+
+/* Cards aligned with Workvia prototype */
+.card {
+    background-color: var(--wv-surface);
+    border: 1px solid var(--wv-border);
+    border-radius: var(--wv-radius-lg);
+    box-shadow: var(--wv-shadow-card);
+}
+
+.card-header {
+    border-bottom-color: var(--wv-border);
+}
+
+.card-footer {
+    border-top-color: var(--wv-border);
+    background-color: var(--wv-surface);
+}
+
+/* Buttons & Form Controls */
+.btn {
+    border-radius: var(--wv-radius-md);
+    font-weight: 500;
+}
+
+.btn-primary {
+    background-color: var(--wv-primary);
+    border-color: var(--wv-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+    background-color: var(--wv-primary-hover);
+    border-color: var(--wv-primary-hover);
+}
+
+.form-control,
+.form-select {
+    border-radius: var(--wv-radius-md);
+    border-color: var(--wv-border);
+    color: var(--wv-text);
+}
+
+.form-control:focus,
+.form-select:focus {
+    border-color: var(--wv-primary);
+    box-shadow: 0 0 0 0.2rem rgba(20, 107, 229, 0.15);
+}
+
+/* Tables aligned with Workvia prototype */
+.workvia-table thead th {
+    background-color: var(--wv-wash);
+    color: var(--wv-muted);
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    border-bottom-color: var(--wv-border);
+}
+
+.workvia-table tbody tr:hover {
+    background-color: var(--wv-wash);
+}
+
+/* Modals */
+.modal-content {
+    border-radius: var(--wv-radius-modal);
+    border: 1px solid var(--wv-border);
+}
+
+/* Guest Layout */
+.workvia-guest-card {
+    max-width: 27.5rem;
+    width: 100%;
+}
+
+/* Accessible keyboard focus ring */
+.nav-link:focus-visible,
+.btn:focus-visible,
+.form-control:focus-visible,
+.form-select:focus-visible,
+.form-check-input:focus-visible {
+    outline: 2px solid var(--wv-focus-ring);
+    outline-offset: 2px;
+}

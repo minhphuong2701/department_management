@@ -1,0 +1,100 @@
+/* Workvia Light Vertical Sidebar — aligned with srs/prototype/ui.css */
+.workvia-sidebar {
+    background-color: var(--wv-surface);
+    border-right: 1px solid var(--wv-border);
+    color: var(--wv-text);
+}
+
+@media (min-width: 992px) {
+    .workvia-sidebar.navbar-vertical.navbar-expand-lg {
+        width: var(--wv-sidebar-width);
+    }
+
+    .workvia-sidebar.navbar-vertical.navbar-expand-lg ~ .page-wrapper {
+        margin-left: var(--wv-sidebar-width);
+    }
+}
+
+.workvia-sidebar .workvia-brand {
+    min-height: 72px;
+    padding: 0 1rem;
+    font-size: 1.4rem;
+    font-weight: 700;
+    letter-spacing: -0.04em;
+    color: var(--wv-text);
+}
+
+.workvia-sidebar .workvia-nav-section {
+    padding: 1rem 0.875rem 0.35rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--wv-muted);
+}
+
+.workvia-sidebar .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    border-radius: var(--wv-radius-md);
+    margin: 0.125rem 0.5rem;
+    padding: 0.6rem 0.8rem;
+    font-size: 0.91rem;
+    font-weight: 500;
+    color: var(--wv-text-secondary);
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.workvia-sidebar .nav-link .nav-link-icon {
+    color: var(--wv-muted);
+    width: 1.25rem;
+    margin-right: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.workvia-sidebar .nav-link:hover:not(.disabled) {
+    background-color: var(--wv-wash);
+    color: var(--wv-text);
+}
+
+.workvia-sidebar .nav-link.active {
+    background-color: var(--wv-tint);
+    color: var(--wv-accent);
+    font-weight: 600;
+}
+
+.workvia-sidebar .nav-link.active .nav-link-icon {
+    color: var(--wv-accent);
+}
+
+/* Readable disabled state on light background (no invisible stacked opacity) */
+.workvia-sidebar .nav-link.disabled {
+    color: var(--wv-disabled);
+    background-color: transparent;
+    opacity: 1;
+    cursor: default;
+}
+
+.workvia-sidebar .nav-link.disabled .nav-link-icon {
+    color: #95a3b5;
+}
+
+.workvia-sidebar .workvia-soon-tag {
+    margin-left: auto;
+    font-size: 0.68rem;
+    font-weight: 500;
+    color: var(--wv-muted);
+    background-color: var(--wv-wash);
+    border: 1px solid var(--wv-border);
+    border-radius: 5px;
+    padding: 0.1rem 0.4rem;
+}
+
+.workvia-sidebar .navbar-toggler {
+    border: 1px solid var(--wv-border);
+    border-radius: var(--wv-radius-sm);
+    color: var(--wv-text);
+}
