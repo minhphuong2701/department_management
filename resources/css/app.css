@@ -1,5 +1,11 @@
-/* Tabler UI */
+/* Tabler UI (includes Bootstrap 5) */
 @import "@tabler/core/dist/css/tabler.min.css";
 
 /* Tabler Icons */
 @import "@tabler/icons-webfont/dist/tabler-icons.min.css";
+
+/* Workvia Design Tokens & Layout Styles */
+@import "./variables.css";
+@import "./layouts/common.css";
+@import "./layouts/sidebar.css";
+@import "./layouts/header.css";

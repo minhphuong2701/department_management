@@ -1,5 +1,8 @@
-// Init Axios
-import "./bootstrap";
+// Init Axios & CSRF defaults
+import './bootstrap';
 
-// Tabler UI
-import "@tabler/core/dist/js/tabler.min.js";
+// Tabler UI (includes Bootstrap 5 JS bundle)
+import '@tabler/core/dist/js/tabler.min.js';
+
+// Workvia Layout Scripts
+import './layouts/sidebar';
