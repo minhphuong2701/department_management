@@ -3,23 +3,64 @@ import axios from 'axios';
 window.axios = axios;
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
-const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-const csrfToken = csrfMeta instanceof HTMLMetaElement ? csrfMeta.content : '';
+const readCsrfToken = () => {
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
 
-// Attach X-CSRF-TOKEN strictly on same-origin requests (never leak CSRF token to external domains).
+    return csrfMeta instanceof HTMLMetaElement ? csrfMeta.content.trim() : '';
+};
+
+const stripCsrfHeader = (headers) => {
+    if (!headers) {
+        return;
+    }
+
+    if (typeof headers.delete === 'function') {
+        headers.delete('X-CSRF-TOKEN');
+    } else {
+        delete headers['X-CSRF-TOKEN'];
+    }
+};
+
+const setCsrfHeader = (headers, token) => {
+    if (typeof headers.set === 'function') {
+        headers.set('X-CSRF-TOKEN', token);
+    } else {
+        headers['X-CSRF-TOKEN'] = token;
+    }
+};
+
+/**
+ * Resolve the effective request URL (including config.baseURL / defaults.baseURL)
+ * and check whether it matches the current window origin.
+ */
+export const isSameOriginRequest = (config, currentOrigin = window.location.origin) => {
+    try {
+        const effectiveBaseUrl = config.baseURL ?? window.axios.defaults.baseURL;
+        const effectiveUri = axios.getUri({
+            baseURL: effectiveBaseUrl,
+            url: config.url ?? '',
+        });
+        const targetUrl = new URL(effectiveUri || '', currentOrigin);
+
+        return targetUrl.origin === currentOrigin;
+    } catch {
+        return false;
+    }
+};
+
+// Attach X-CSRF-TOKEN strictly on same-origin requests and strip it on cross-origin requests.
 window.axios.interceptors.request.use((config) => {
+    const csrfToken = readCsrfToken();
+
     if (!csrfToken) {
         return config;
     }
 
-    try {
-        const targetUrl = new URL(config.url ?? '', window.location.origin);
-        if (targetUrl.origin === window.location.origin) {
-            config.headers = config.headers ?? {};
-            config.headers['X-CSRF-TOKEN'] = csrfToken;
-        }
-    } catch {
-        // Ignore malformed URLs without attaching token.
+    if (isSameOriginRequest(config)) {
+        config.headers = config.headers ?? {};
+        setCsrfHeader(config.headers, csrfToken);
+    } else {
+        stripCsrfHeader(config.headers);
     }
 
     return config;

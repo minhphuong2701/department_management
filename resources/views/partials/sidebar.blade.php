@@ -28,7 +28,8 @@
                     'icon' => 'ti-clipboard-list',
                     'route' => 'department-tasks.index',
                     'active' => ['department-tasks.*'],
-                    'roles' => [RoleCode::DIRECTOR, RoleCode::MANAGER, RoleCode::EMPLOYEE],
+                    'exclude_active' => ['department-tasks.reports.*'],
+                    'roles' => [RoleCode::DIRECTOR, RoleCode::MANAGER],
                 ],
                 [
                     'label' => $activeRole === RoleCode::EMPLOYEE ? 'Việc của tôi' : 'Công việc cá nhân',
@@ -151,7 +152,10 @@
                         @foreach ($visibleItems as $item)
                             @php
                                 $routeExists = Route::has($item['route']);
-                                $isActive = $routeExists && request()->routeIs(...$item['active']);
+                                $excludedActive = $item['exclude_active'] ?? [];
+                                $isActive = $routeExists
+                                    && request()->routeIs(...$item['active'])
+                                    && ($excludedActive === [] || ! request()->routeIs(...$excludedActive));
                             @endphp
 
                             <li class="nav-item">
