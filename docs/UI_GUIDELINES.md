@@ -25,16 +25,22 @@
 ```text
 resources/
 ├── css/
-│   ├── app.css                 # Entry CSS: Tabler Core + Tabler Icons + layouts/*.css
-│   └── layouts/
-│       ├── common.css          # Quy chuẩn brand, focus-visible, spacing
-│       ├── sidebar.css         # Styling sidebar dọc
-│       └── header.css          # Styling header trên cùng
+│   ├── app.css                 # Entry CSS: Tabler Core + Tabler Icons + variables + layouts/*.css
+│   ├── variables.css           # Design tokens --wv-* & @font-face Inter
+│   ├── layouts/
+│   │   ├── common.css          # Quy chuẩn brand, focus-visible, spacing, .workvia-table
+│   │   ├── sidebar.css         # Styling sidebar dọc
+│   │   └── header.css          # Styling header trên cùng
+│   └── pages/                  # CSS riêng theo từng module (tạo khi cần, đăng ký trong vite.config.js)
+├── fonts/
+│   ├── Inter.woff2             # Font Inter tự host
+│   └── OFL.txt                 # Giấy phép SIL Open Font License 1.1
 ├── js/
-│   ├── app.js                  # Entry JS: Axios + Tabler JS + layouts/sidebar.js
-│   ├── bootstrap.js            # Cấu hình Axios & X-CSRF-TOKEN mặc định
-│   └── layouts/
-│       └── sidebar.js          # Hỗ trợ đóng sidebar mobile bằng phím Escape & aria-expanded
+│   ├── app.js                  # Entry JS: Axios + @tabler/core ESM + layouts/sidebar.js
+│   ├── bootstrap.js            # Cấu hình Axios & X-CSRF-TOKEN same-origin (hỗ trợ baseURL)
+│   ├── layouts/
+│   │   └── sidebar.js          # Đóng sidebar mobile bằng phím Escape (dùng Tabler Collapse ESM)
+│   └── pages/                  # JS riêng theo từng module (tạo khi cần, đăng ký trong vite.config.js)
 └── views/
     ├── layouts/
     │   ├── app.blade.php       # Main Layout (Sidebar + Header + Breadcrumbs + Content + Footer)
@@ -144,32 +150,73 @@ Toàn bộ `<x-forms.*>` tự động kiểm tra `@error($name)`, gắn class `i
 
 ---
 
-## 9. Cách thêm CSS riêng cho từng trang
+## 9. Tổ chức CSS và JavaScript riêng theo từng Module (Vite + `@push`)
 
-Sử dụng `@push('styles')` trong view con thay vì sửa `resources/css/app.css`:
+### 9.1. Khi nào dùng CSS/JS chung vs. CSS/JS riêng?
+- **Ưu tiên CSS chung (mặc định):** Sử dụng class sẵn có của Tabler/Bootstrap 5, các design token `--wv-*` (`resources/css/variables.css`) và `.workvia-table`. Chỉ viết CSS riêng khi màn hình có bố cục đặc thù mà utility class của Tabler không đáp ứng gọn gàng.
+- **Khi nào tạo CSS riêng (`resources/css/pages/<module>.css`):** Khi module có trên ~20 dòng style đặc thù (ví dụ sơ đồ tổ chức, lịch họp, timeline tiến độ).
+- **Khi nào tạo JS riêng (`resources/js/pages/<module>.js`):** Khi màn hình cần tương tác động (lọc AJAX với `window.axios`, xác nhận hành động phức tạp, cập nhật bộ đếm thông báo). Không viết logic nghiệp vụ dài trong thẻ `<script>` inline.
 
-```blade
-@push('styles')
-    <style>
-        .department-tree { gap: 0.75rem; }
-    </style>
-@endpush
-```
+### 9.2. Quy trình tích hợp file riêng vào Vite (phương án entry point đơn giản nhất)
+Hiện tại `vite.config.js` chỉ đăng ký 2 entry point mặc định là `resources/css/app.css` và `resources/js/app.js`. Để tránh lỗi thiếu manifest trên production (`ViteManifestNotFoundException` / `Unable to locate file in Vite manifest`), khi tạo file riêng cho module bạn thực hiện đủ 3 bước:
+
+1. **Tạo file đúng thư mục module của mình** (không sửa file module của thành viên khác):
+   - Ví dụ TV3 tạo `resources/css/pages/department-tasks.css` và `resources/js/pages/department-tasks.js`.
+2. **Đăng ký đường dẫn đó vào mảng `input` trong `vite.config.js`** (phối hợp ngắn với TV1 để tránh merge conflict trên `vite.config.js`):
+   ```js
+   // vite.config.js (ví dụ minh họa — CHỈ thêm file sau khi file đã tồn tại thực tế)
+   input: [
+       "resources/css/app.css",
+       "resources/js/app.js",
+       "resources/css/pages/department-tasks.css",
+       "resources/js/pages/department-tasks.js",
+   ],
+   ```
+3. **Nạp tài nguyên theo trang bằng `@push('styles')` và `@push('scripts')`** trong view Blade tương ứng (chỉ dùng `@vite(...)` cho file đã đăng ký ở bước 2):
+   ```blade
+   @extends('layouts.app')
+
+   @section('title', 'Nhiệm vụ phòng ban')
+
+   @push('styles')
+       @vite('resources/css/pages/department-tasks.css')
+   @endpush
+
+   @section('content')
+       <x-ui.page-header title="Nhiệm vụ phòng ban" />
+       {{-- Nội dung trang --}}
+   @endsection
+
+   @push('scripts')
+       @vite('resources/js/pages/department-tasks.js')
+   @endpush
+   ```
+4. **Kiểm tra build trước khi commit:**
+   ```powershell
+   npm.cmd run build
+   ```
+   Xác nhận lệnh build thành công (exit code `0`) và file vừa thêm xuất hiện trong `public/build/manifest.json` (không commit thư mục `public/build/`).
+
+> **Lưu ý tránh xung đột Git (6 thành viên cùng code):**
+> - Không sửa `resources/css/app.css` hoặc `resources/js/app.js` để nhét code riêng của một màn hình.
+> - Nếu chỉ cần 5–10 dòng CSS/JS rất nhỏ cho một trang duy nhất và chưa muốn chạm vào `vite.config.js`, bạn có thể tạm dùng `<style>` / `<script>` gọn trong `@push('styles')` / `@push('scripts')` và tách ra file riêng khi logic lớn hơn.
 
 ---
 
-## 10. Cách thêm JavaScript riêng cho từng trang
+## 10. Cập nhật source sau khi Common Layout được merge vào `develop`
 
-Sử dụng `@push('scripts')` ở cuối view con thay vì sửa `resources/js/app.js`:
+Sau khi PR Common Layout được merge vào `develop`, các thành viên TV2–TV6 đồng bộ branch của mình như sau:
 
-```blade
-@push('scripts')
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // Logic JS riêng của trang
-        });
-    </script>
-@endpush
+```powershell
+git fetch origin
+git checkout develop
+git pull --ff-only origin develop
+git checkout <your-feature-branch>
+git merge develop
+npm.cmd ci
+npm.cmd run build
+php artisan view:clear
+php artisan test
 ```
 
 ---
