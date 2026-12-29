@@ -1,0 +1,29 @@
+/* Workvia Authentication Page Styles (aligned with Prototype & --wv-* tokens) */
+
+.auth-password-group .input-group-text {
+    background-color: var(--wv-surface);
+    border-color: var(--wv-border);
+}
+
+.auth-password-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    text-decoration: none;
+}
+
+.auth-password-toggle:hover {
+    color: var(--wv-accent) !important;
+}
+
+.auth-support-note {
+    background-color: var(--wv-wash);
+    border: 1px solid var(--wv-border);
+    border-radius: var(--wv-radius-md);
+    color: var(--wv-muted);
+    font-size: 0.84rem;
+    line-height: 1.55;
+    padding: 0.75rem 0.9rem;
+}
