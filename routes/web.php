@@ -1,9 +1,18 @@
 <?php
 
+use App\Models\User;
+use App\Services\Auth\AuthenticationService;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('welcome');
+Route::get('/', function (AuthenticationService $authenticationService): RedirectResponse {
+    $user = auth()->user();
+
+    if ($user instanceof User) {
+        return redirect()->to($authenticationService->resolvePostLoginUrl($user));
+    }
+
+    return redirect()->route('login');
 });
 
 if (app()->environment('local')) {
