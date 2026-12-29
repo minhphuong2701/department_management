@@ -70,12 +70,13 @@
     color: var(--wv-accent);
 }
 
-/* Readable disabled state on light background (no invisible stacked opacity) */
+/* Readable disabled state on light background (keep hover tooltip visible without clickable link) */
 .workvia-sidebar .nav-link.disabled {
     color: var(--wv-disabled);
     background-color: transparent;
     opacity: 1;
-    cursor: default;
+    pointer-events: auto;
+    cursor: not-allowed;
 }
 
 .workvia-sidebar .nav-link.disabled .nav-link-icon {
