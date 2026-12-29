@@ -263,16 +263,19 @@ class AuthenticationTest extends TestCase
             'password' => 'TempPass#2026',
         ]);
 
-        $loginResponse->assertRedirect(route('password.notice'));
+        $loginResponse->assertRedirect(route('password.edit'));
         $this->assertAuthenticatedAs($user);
 
-        // Direct URL access to protected landing page is blocked and redirected to password notice
-        $this->get(route('home'))->assertRedirect(route('password.notice'));
+        // Direct URL access to protected landing page is blocked and redirected to password.edit
+        $this->get(route('home'))->assertRedirect(route('password.edit'));
 
-        $noticeResponse = $this->get(route('password.notice'));
-        $noticeResponse->assertOk();
-        $noticeResponse->assertSee('Bắt buộc đổi mật khẩu tạm');
-        $noticeResponse->assertSee($user->username);
+        // Legacy password.notice route cleanly redirects to password.edit without loops
+        $this->get(route('password.notice'))->assertRedirect(route('password.edit'));
+
+        $editResponse = $this->get(route('password.edit'));
+        $editResponse->assertOk();
+        $editResponse->assertSee('Đổi mật khẩu lần đầu');
+        $editResponse->assertSee($user->username);
 
         // User can still log out
         $this->post(route('logout'))->assertRedirect(route('login'));
@@ -397,7 +400,7 @@ class AuthenticationTest extends TestCase
         $this->followingRedirects()->get('/')->assertOk()->assertSee('admin_no_loop');
         $this->post(route('logout'));
 
-        // Temp-password user on root & /login -> /password/change-required (200)
+        // Temp-password user on root, /login, & /password/change-required -> /password (200)
         $tempUser = User::factory()->employee()->mustChangePassword(true)->create([
             'username' => 'emp_no_loop',
             'password' => 'TempPass#2026',
@@ -405,9 +408,10 @@ class AuthenticationTest extends TestCase
         $this->post(route('login.store'), [
             'username' => $tempUser->username,
             'password' => 'TempPass#2026',
-        ])->assertRedirect(route('password.notice'));
-        $this->followingRedirects()->get('/')->assertOk()->assertSee('Bắt buộc đổi mật khẩu tạm');
-        $this->followingRedirects()->get(route('login'))->assertOk()->assertSee('Bắt buộc đổi mật khẩu tạm');
+        ])->assertRedirect(route('password.edit'));
+        $this->followingRedirects()->get('/')->assertOk()->assertSee('Đổi mật khẩu lần đầu');
+        $this->followingRedirects()->get(route('login'))->assertOk()->assertSee('Đổi mật khẩu lần đầu');
+        $this->followingRedirects()->get(route('password.notice'))->assertOk()->assertSee('Đổi mật khẩu lần đầu');
     }
 
     public function test_auth_26_invalid_role_is_rejected_safely_on_login_without_leaking_session(): void
