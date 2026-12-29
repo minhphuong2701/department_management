@@ -36,13 +36,9 @@ class LoginController extends Controller
             throttleKey: $request->throttleKey(),
         );
 
-        $fallbackUrl = $this->authenticationService->resolvePostLoginUrl($user);
-
-        if ($user->must_change_password) {
-            return redirect()->to($fallbackUrl);
-        }
-
-        return redirect()->intended($fallbackUrl);
+        return redirect()->to(
+            $this->authenticationService->resolveSafeIntendedUrl($request, $user)
+        );
     }
 
     /**
@@ -72,19 +68,17 @@ class LoginController extends Controller
     }
 
     /**
-     * Safe holding notice for accounts required to change temporary password before Prompt 08.
+     * Backward-compatible redirect from /password/change-required to password.edit (FR-06).
      */
-    public function passwordNotice(Request $request): View|RedirectResponse
+    public function passwordNotice(Request $request): RedirectResponse
     {
         /** @var User $user */
         $user = $request->user();
 
-        if (! $user->must_change_password) {
-            return redirect()->to($this->authenticationService->resolvePostLoginUrl($user));
+        if ($user->must_change_password) {
+            return redirect()->route('password.edit');
         }
 
-        return view('auth.password-notice', [
-            'user' => $user,
-        ]);
+        return redirect()->to($this->authenticationService->resolvePostLoginUrl($user));
     }
 }

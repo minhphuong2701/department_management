@@ -33,7 +33,7 @@
             </x-ui.alert>
         @endif
 
-        <form id="login-form" method="POST" action="{{ route('login.store') }}" novalidate>
+        <form id="login-form" method="POST" action="{{ route('login.store') }}" data-single-submit novalidate>
             @csrf
 
             <x-forms.input
@@ -84,6 +84,7 @@
                     variant="primary"
                     icon="ti-login"
                     class="w-100"
+                    data-submit-btn
                     data-loading-text="Đang đăng nhập..."
                 >
                     Đăng nhập

@@ -110,4 +110,55 @@ class AuthenticationService
 
         return route('home');
     }
+
+    /**
+     * Resolve a strictly validated internal intended URL after login, preventing open redirects,
+     * redirect loops, and bypassing must_change_password.
+     */
+    public function resolveSafeIntendedUrl(Request $request, User $user): string
+    {
+        $fallback = $this->resolvePostLoginUrl($user);
+        $intended = $request->session()->pull('url.intended');
+
+        if ($user->must_change_password || ! is_string($intended) || trim($intended) === '') {
+            return $fallback;
+        }
+
+        $intended = trim($intended);
+
+        // Reject protocol-relative URLs (e.g. //evil.example) or control characters.
+        if (str_starts_with($intended, '//') || preg_match('/[\r\n]/', $intended) === 1) {
+            return $fallback;
+        }
+
+        $parsed = parse_url($intended);
+        if (! is_array($parsed)) {
+            return $fallback;
+        }
+
+        // Reject any external scheme or host.
+        if (isset($parsed['scheme']) || isset($parsed['host'])) {
+            $expectedHost = strtolower($request->getHost());
+            $actualHost = strtolower((string) ($parsed['host'] ?? ''));
+            $expectedPort = $request->getPort();
+            $actualPort = $parsed['port'] ?? ($parsed['scheme'] === 'https' ? 443 : 80);
+
+            if (
+                ! in_array(strtolower((string) ($parsed['scheme'] ?? '')), ['http', 'https'], true)
+                || $actualHost !== $expectedHost
+                || (int) $actualPort !== (int) $expectedPort
+            ) {
+                return $fallback;
+            }
+        }
+
+        $path = '/'.ltrim((string) ($parsed['path'] ?? '/'), '/');
+        $disallowedPaths = ['/login', '/logout', '/password', '/password/change-required'];
+
+        if (in_array(rtrim($path, '/') ?: '/', $disallowedPaths, true)) {
+            return $fallback;
+        }
+
+        return $intended;
+    }
 }

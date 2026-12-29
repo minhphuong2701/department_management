@@ -1,7 +1,7 @@
 /**
- * Authentication page enhancements:
- * - Password visibility toggle
- * - Single-submit loading guard (form still submits normally when JS is disabled)
+ * Authentication & Password Change page enhancements:
+ * - Independent password visibility toggles (supports multiple password fields on one form)
+ * - Single-submit loading guard (forms still submit normally when JS is disabled)
  */
 document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-password-toggle]').forEach((toggleButton) => {
@@ -16,7 +16,13 @@ document.addEventListener('DOMContentLoaded', () => {
             const isHidden = passwordInput.type === 'password';
             passwordInput.type = isHidden ? 'text' : 'password';
             toggleButton.setAttribute('aria-pressed', isHidden ? 'true' : 'false');
-            toggleButton.setAttribute('aria-label', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+
+            const currentLabel = toggleButton.getAttribute('aria-label') || '';
+            if (isHidden) {
+                toggleButton.setAttribute('aria-label', currentLabel.replace(/^Hiện/, 'Ẩn') || 'Ẩn mật khẩu');
+            } else {
+                toggleButton.setAttribute('aria-label', currentLabel.replace(/^Ẩn/, 'Hiện') || 'Hiện mật khẩu');
+            }
 
             const icon = toggleButton.querySelector('i');
             if (icon) {
@@ -26,13 +32,19 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    const loginForm = document.getElementById('login-form');
-    const submitButton = document.getElementById('login-submit-btn');
+    document.querySelectorAll('form[data-single-submit]').forEach((form) => {
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
 
-    if (loginForm instanceof HTMLFormElement && submitButton instanceof HTMLButtonElement) {
+        const submitButton = form.querySelector('[data-submit-btn], button[type="submit"]');
+        if (!(submitButton instanceof HTMLButtonElement)) {
+            return;
+        }
+
         let isSubmitting = false;
 
-        loginForm.addEventListener('submit', (event) => {
+        form.addEventListener('submit', (event) => {
             if (isSubmitting) {
                 event.preventDefault();
                 return;
@@ -44,5 +56,5 @@ document.addEventListener('DOMContentLoaded', () => {
             const loadingText = submitButton.getAttribute('data-loading-text') || 'Đang xử lý...';
             submitButton.innerHTML = `<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>${loadingText}`;
         });
-    }
+    });
 });

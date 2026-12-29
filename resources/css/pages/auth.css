@@ -3,14 +3,19 @@
 .auth-password-group .input-group-text {
     background-color: var(--wv-surface);
     border-color: var(--wv-border);
+    padding: 0 0.65rem;
+    align-items: center;
 }
 
 .auth-password-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    min-height: 0;
     width: 1.5rem;
     height: 1.5rem;
+    border: 0;
+    line-height: 1;
     text-decoration: none;
 }
 
