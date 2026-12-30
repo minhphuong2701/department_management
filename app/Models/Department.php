@@ -30,9 +30,9 @@ class Department extends Model
     }
 
     /**
-     * Scope departments eligible to receive department tasks:
-     * active department + appointed active manager employee in the same department
-     * + linked active user holding RoleCode::MANAGER (BR-01, FR-19, FR-20).
+     * Lọc các phòng ban đủ điều kiện nhận nhiệm vụ cấp phòng ban:
+     * phòng ban đang hoạt động, đã bổ nhiệm Trưởng phòng active thuộc đúng phòng ban
+     * và tài khoản liên kết đang hoạt động mang vai trò MANAGER (BR-01, FR-19, FR-20).
      *
      * @param  Builder<Department>  $query
      * @return Builder<Department>
@@ -57,6 +57,8 @@ class Department extends Model
     }
 
     /**
+     * Hồ sơ nhân viên đang giữ chức Trưởng phòng của phòng ban.
+     *
      * @return BelongsTo<Employee, $this>
      */
     public function manager(): BelongsTo
@@ -65,6 +67,8 @@ class Department extends Model
     }
 
     /**
+     * Danh sách nhân viên thuộc phòng ban.
+     *
      * @return HasMany<Employee, $this>
      */
     public function employees(): HasMany

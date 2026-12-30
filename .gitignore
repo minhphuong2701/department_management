@@ -9,6 +9,8 @@
 .phpunit.result.cache
 /srs
 /handoff/
+/AGENTS.md
+/docs/
 /database/*.sqlite
 /database/*.sqlite-journal
 /.codegraph/

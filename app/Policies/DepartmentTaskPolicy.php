@@ -11,8 +11,8 @@ use App\Models\User;
 class DepartmentTaskPolicy
 {
     /**
-     * Director and Manager can access the department tasks module.
-     * ADMIN and EMPLOYEE do not have access to this business workflow (BR-02).
+     * Cho phép Giám đốc và Trưởng phòng truy cập module nhiệm vụ phòng ban.
+     * ADMIN và EMPLOYEE không có quyền thao tác luồng nghiệp vụ này (BR-02).
      */
     public function viewAny(User $user): bool
     {
@@ -20,7 +20,7 @@ class DepartmentTaskPolicy
     }
 
     /**
-     * Director views all department tasks; Manager views only their own active department's tasks.
+     * Giám đốc xem toàn bộ nhiệm vụ; Trưởng phòng chỉ xem nhiệm vụ thuộc phòng ban đang quản lý.
      */
     public function view(User $user, DepartmentTask $departmentTask): bool
     {
@@ -36,7 +36,7 @@ class DepartmentTaskPolicy
     }
 
     /**
-     * Only the Director can assign new department-level tasks (FR-19).
+     * Chỉ Giám đốc mới có quyền giao nhiệm vụ cấp phòng ban mới (FR-19).
      */
     public function create(User $user): bool
     {
@@ -44,8 +44,8 @@ class DepartmentTaskPolicy
     }
 
     /**
-     * Only the active Manager of the assigned active department can accept a task,
-     * and only while it is PENDING_ACCEPTANCE (FR-20, BR-10).
+     * Chỉ Trưởng phòng hợp lệ của phòng ban được giao mới được tiếp nhận nhiệm vụ
+     * khi nhiệm vụ đang ở trạng thái PENDING_ACCEPTANCE (FR-20, BR-10).
      */
     public function accept(User $user, DepartmentTask $departmentTask): bool
     {
@@ -61,7 +61,7 @@ class DepartmentTaskPolicy
     }
 
     /**
-     * Verify whether the given user is the active appointed manager of an active department (BR-01).
+     * Xác minh người dùng có phải là Trưởng phòng đang hoạt động của phòng ban đang hoạt động hay không (BR-01).
      */
     private function isManagerOfDepartment(User $user, int $departmentId): bool
     {

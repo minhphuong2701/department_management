@@ -43,7 +43,7 @@ class TaskAttachment extends Model
     }
 
     /**
-     * Task submission this attachment belongs to (when owned by TV4 submission).
+     * Lần nộp kết quả công việc cá nhân sở hữu tệp đính kèm (Exclusive Arc với report).
      *
      * @return BelongsTo<TaskSubmission, $this>
      */
@@ -53,7 +53,7 @@ class TaskAttachment extends Model
     }
 
     /**
-     * Department task report this attachment belongs to (when owned by TV3 report).
+     * Báo cáo nhiệm vụ phòng ban sở hữu tệp đính kèm (Exclusive Arc với submission).
      *
      * @return BelongsTo<DepartmentTaskReport, $this>
      */
@@ -63,7 +63,7 @@ class TaskAttachment extends Model
     }
 
     /**
-     * User who uploaded this attachment.
+     * Tài khoản người dùng đã tải tệp đính kèm lên hệ thống.
      *
      * @return BelongsTo<User, $this>
      */

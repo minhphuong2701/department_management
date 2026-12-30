@@ -15,10 +15,10 @@ use Illuminate\Support\Facades\DB;
 class DepartmentTaskSeeder extends Seeder
 {
     /**
-     * Seed sample department tasks and corresponding history entries for local/testing.
+     * Khởi tạo nhiệm vụ cấp phòng ban mẫu và lịch sử thao tác tương ứng cho môi trường local/testing.
      *
-     * Idempotent: requires real active Director and active Department with an active Manager
-     * from DevelopmentUserSeeder / OrganizationSeeder; never hardcodes IDs or substitutes roles.
+     * Đảm bảo idempotent: chỉ chạy khi có Giám đốc và phòng ban đang hoạt động kèm Trưởng phòng hợp lệ,
+     * không hardcode ID và không thay thế vai trò.
      */
     public function run(): void
     {
