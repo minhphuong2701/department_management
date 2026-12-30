@@ -66,12 +66,9 @@ class DepartmentTaskPolicy
     private function isManagerOfDepartment(User $user, int $departmentId): bool
     {
         return Department::query()
-            ->join('employees', 'departments.manager_employee_id', '=', 'employees.id')
-            ->where('departments.id', $departmentId)
-            ->where('departments.is_active', true)
-            ->where('employees.department_id', $departmentId)
-            ->where('employees.user_id', $user->id)
-            ->where('employees.is_active', true)
+            ->eligibleForTaskAssignment()
+            ->whereKey($departmentId)
+            ->whereHas('manager', static fn ($employeeQuery) => $employeeQuery->where('employees.user_id', $user->id))
             ->exists();
     }
 }

@@ -51,7 +51,7 @@ class DepartmentTaskController extends Controller
         Gate::authorize('create', DepartmentTask::class);
 
         $departments = Department::query()
-            ->where('is_active', true)
+            ->eligibleForTaskAssignment()
             ->orderBy('name')
             ->get();
 
