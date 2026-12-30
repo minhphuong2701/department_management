@@ -18,9 +18,10 @@ class DatabaseSeeder extends Seeder
         if (app()->environment(['local', 'testing'])) {
             $this->call([
                 DevelopmentUserSeeder::class,
+                OrganizationSeeder::class,
             ]);
         }
 
-        // Integration hook for TV2-TV6 seeders (Organization, Tasks, Meetings, Notifications).
+        // Integration hook for TV3-TV6 seeders (Tasks, Meetings, Notifications).
     }
 }
