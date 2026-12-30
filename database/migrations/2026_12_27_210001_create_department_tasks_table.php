@@ -18,7 +18,9 @@ return new class extends Migration
     {
         Schema::create('department_tasks', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('department_id');
+            $table->foreignId('department_id')
+                ->constrained('departments')
+                ->restrictOnDelete();
             $table->foreignId('created_by')
                 ->constrained('users')
                 ->restrictOnDelete();
@@ -39,16 +41,6 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['department_id', 'status', 'deadline_at']);
-
-            // Attach FK to departments once TV2's migration has run.
-            // If running before TV2 merges, re-run migrate:fresh after merge
-            // or add the FK via a follow-up migration.
-            if (Schema::hasTable('departments')) {
-                $table->foreign('department_id')
-                    ->references('id')
-                    ->on('departments')
-                    ->restrictOnDelete();
-            }
         });
 
         if (DB::getDriverName() === 'mysql') {

@@ -12,11 +12,15 @@ use Illuminate\Support\Carbon;
 class NotificationSampleSeeder extends Seeder
 {
     /**
-     * Seed sample personal notifications and a sample reminder for W1-6 demo/verification.
-     * Safe to run repeatedly (idempotent via event_key unique constraints).
+     * Khởi tạo thông báo cá nhân và nhắc hạn mẫu cho môi trường local/testing.
+     * Đảm bảo idempotent nhờ khóa duy nhất event_key + user_id và không chạy trên production.
      */
     public function run(NotificationService $notificationService): void
     {
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
         $users = User::query()->where('is_active', true)->orderBy('id')->get();
 
         if ($users->isEmpty()) {

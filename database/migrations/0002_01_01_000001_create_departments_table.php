@@ -13,7 +13,7 @@ return new class extends Migration
             $table->string('code', 30)->unique();
             $table->string('name', 150)->unique();
             $table->text('description')->nullable();
-            $table->unsignedBigInteger('manager_id')->nullable()->index();
+            $table->unsignedBigInteger('manager_employee_id')->nullable()->unique();
             $table->boolean('is_active')->default(true)->index();
             $table->timestamps();
         });

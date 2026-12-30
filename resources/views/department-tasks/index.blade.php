@@ -1,37 +1,67 @@
-{{-- TODO(TV1): Replace standalone HTML shell with @extends('layouts.app') once TV1 merges shared layout. --}}
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nhiệm vụ phòng ban — Workvia</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3 mb-1">Nhiệm vụ phòng ban</h1>
-                <p class="text-muted mb-0">Theo dõi danh sách nhiệm vụ được Giám đốc giao cho các phòng ban.</p>
-            </div>
-            @can('create', \App\Models\DepartmentTask::class)
+@extends('layouts.app')
+
+@section('title', 'Nhiệm vụ phòng ban')
+
+@section('breadcrumbs')
+    <ol class="breadcrumb breadcrumb-arrows mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ Route::has('dashboard.index') ? route('dashboard.index') : route('home') }}">Tổng quan</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Nhiệm vụ phòng ban</li>
+    </ol>
+@endsection
+
+@section('content')
+    @php
+        $displayTz = config('app.display_timezone', 'Asia/Ho_Chi_Minh');
+        $priorityMap = [
+            'LOW' => ['Thấp', 'secondary'],
+            'MEDIUM' => ['Trung bình', 'info'],
+            'HIGH' => ['Cao', 'warning'],
+            'URGENT' => ['Khẩn cấp', 'danger'],
+        ];
+        $statusVariantMap = [
+            'PENDING_ACCEPTANCE' => 'warning',
+            'IN_PROGRESS' => 'primary',
+            'PENDING_REVIEW' => 'info',
+            'REVISION_REQUESTED' => 'danger',
+            'COMPLETED' => 'success',
+        ];
+    @endphp
+
+    <x-ui.page-header
+        title="Nhiệm vụ phòng ban"
+        pretitle="Điều hành công việc"
+        description="Theo dõi danh sách nhiệm vụ được Giám đốc giao cho các phòng ban."
+    >
+        @can('create', \App\Models\DepartmentTask::class)
+            <x-slot:actions>
                 <a href="{{ route('department-tasks.create') }}" class="btn btn-primary">
+                    <i class="ti ti-plus me-1" aria-hidden="true"></i>
                     Giao nhiệm vụ
                 </a>
-            @endcan
-        </div>
+            </x-slot:actions>
+        @endcan
+    </x-ui.page-header>
 
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        @endif
-
-        <div class="card shadow-sm">
+    <x-ui.card bodyClass="p-0">
+        @if ($tasks->isEmpty())
+            <x-ui.empty-state
+                icon="ti-clipboard-list"
+                title="Chưa có nhiệm vụ phòng ban nào"
+                description="Danh sách nhiệm vụ phòng ban trong phạm vi quản lý của bạn hiện đang trống."
+            >
+                @can('create', \App\Models\DepartmentTask::class)
+                    <a href="{{ route('department-tasks.create') }}" class="btn btn-primary">
+                        <i class="ti ti-plus me-1" aria-hidden="true"></i>
+                        Giao nhiệm vụ đầu tiên
+                    </a>
+                @endcan
+            </x-ui.empty-state>
+        @else
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
+                <table class="table table-vcenter card-table table-hover mb-0">
+                    <thead>
                         <tr>
                             <th>Tiêu đề</th>
                             <th>Phòng ban</th>
@@ -42,66 +72,48 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @php
-                            $displayTz = config('app.display_timezone', 'Asia/Ho_Chi_Minh');
-                            $priorityLabels = [
-                                'LOW' => ['Thấp', 'secondary'],
-                                'MEDIUM' => ['Trung bình', 'info'],
-                                'HIGH' => ['Cao', 'warning text-dark'],
-                                'URGENT' => ['Khẩn cấp', 'danger'],
-                            ];
-                            $statusBadgeClasses = [
-                                'PENDING_ACCEPTANCE' => 'bg-warning text-dark',
-                                'IN_PROGRESS' => 'bg-primary',
-                                'PENDING_REVIEW' => 'bg-info text-dark',
-                                'REVISION_REQUESTED' => 'bg-danger',
-                                'COMPLETED' => 'bg-success',
-                            ];
-                        @endphp
-
-                        @forelse ($tasks as $task)
+                        @foreach ($tasks as $task)
                             @php
-                                [$priorityLabel, $priorityClass] = $priorityLabels[$task->priority] ?? [$task->priority, 'secondary'];
-                                $statusValue = $task->status->value;
-                                $statusClass = $statusBadgeClasses[$statusValue] ?? 'bg-secondary';
+                                [$priorityLabel, $priorityVariant] = $priorityMap[$task->priority] ?? [$task->priority, 'secondary'];
+                                $statusVariant = $statusVariantMap[$task->status->value] ?? 'secondary';
                             @endphp
                             <tr>
-                                <td class="fw-semibold">{{ $task->title }}</td>
-                                <td>Phòng #{{ $task->department_id }}</td>
                                 <td>
-                                    <span class="badge bg-{{ $priorityClass }}">{{ $priorityLabel }}</span>
+                                    <a href="{{ route('department-tasks.show', $task) }}" class="fw-semibold text-reset text-decoration-none">
+                                        {{ $task->title }}
+                                    </a>
+                                </td>
+                                <td class="text-secondary">
+                                    {{ $task->department?->name ?? 'Phòng #'.$task->department_id }}
                                 </td>
                                 <td>
+                                    <x-ui.badge :variant="$priorityVariant">{{ $priorityLabel }}</x-ui.badge>
+                                </td>
+                                <td class="text-nowrap text-secondary">
                                     {{ $task->deadline_at?->copy()->timezone($displayTz)->format('d/m/Y H:i') }}
                                 </td>
                                 <td>
-                                    <span class="badge {{ $statusClass }}">{{ $task->status->label() }}</span>
+                                    <x-ui.badge :variant="$statusVariant">{{ $task->status->label() }}</x-ui.badge>
                                 </td>
-                                <td class="text-end">
+                                <td class="text-end text-nowrap">
                                     <a href="{{ route('department-tasks.show', $task) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="ti ti-eye me-1" aria-hidden="true"></i>
                                         Xem chi tiết
                                     </a>
                                 </td>
                             </tr>
-                        @empty
-                            <tr>
-                                <td colspan="6" class="text-center text-muted py-4">
-                                    Chưa có nhiệm vụ phòng ban nào.
-                                </td>
-                            </tr>
-                        @endforelse
+                        @endforeach
                     </tbody>
                 </table>
             </div>
+        @endif
 
-            @if ($tasks->hasPages())
-                <div class="card-footer bg-white">
+        @if ($tasks->hasPages())
+            <x-slot:footer>
+                <div class="d-flex justify-content-end">
                     {{ $tasks->links() }}
                 </div>
-            @endif
-        </div>
-    </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+            </x-slot:footer>
+        @endif
+    </x-ui.card>
+@endsection

@@ -2,8 +2,8 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -28,11 +28,14 @@ return new class extends Migration
             $table->dateTime('completed_at')->nullable();
 
             $table->index(['start_at', 'end_at', 'status']);
-
         });
-        DB::statement(
-    'ALTER TABLE meetings ADD CONSTRAINT chk_meetings_end_after_start CHECK (end_at > start_at)'
-);
+
+        // SQLite không hỗ trợ ALTER TABLE ADD CONSTRAINT CHECK; ràng buộc thời gian được thực thi ở cả MySQL CHECK và Meeting model.
+        if (DB::getDriverName() === 'mysql') {
+            DB::statement(
+                'ALTER TABLE meetings ADD CONSTRAINT chk_meetings_end_after_start CHECK (end_at > start_at)'
+            );
+        }
     }
 
     public function down(): void

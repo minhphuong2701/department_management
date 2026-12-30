@@ -1,184 +1,188 @@
-{{-- TODO(TV1): Replace standalone HTML shell with @extends('layouts.app') once TV1 merges shared layout. --}}
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $departmentTask->title }} — Workvia</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
+@extends('layouts.app')
+
+@section('title', $departmentTask->title)
+
+@section('breadcrumbs')
+    <ol class="breadcrumb breadcrumb-arrows mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ Route::has('dashboard.index') ? route('dashboard.index') : route('home') }}">Tổng quan</a>
+        </li>
+        <li class="breadcrumb-item">
+            <a href="{{ route('department-tasks.index') }}">Nhiệm vụ phòng ban</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Chi tiết nhiệm vụ</li>
+    </ol>
+@endsection
+
+@section('content')
     @php
         $displayTz = config('app.display_timezone', 'Asia/Ho_Chi_Minh');
-        $priorityLabels = [
+        $priorityMap = [
             'LOW' => ['Thấp', 'secondary'],
             'MEDIUM' => ['Trung bình', 'info'],
-            'HIGH' => ['Cao', 'warning text-dark'],
+            'HIGH' => ['Cao', 'warning'],
             'URGENT' => ['Khẩn cấp', 'danger'],
         ];
-        $statusBadgeClasses = [
-            'PENDING_ACCEPTANCE' => 'bg-warning text-dark',
-            'IN_PROGRESS' => 'bg-primary',
-            'PENDING_REVIEW' => 'bg-info text-dark',
-            'REVISION_REQUESTED' => 'bg-danger',
-            'COMPLETED' => 'bg-success',
+        $statusVariantMap = [
+            'PENDING_ACCEPTANCE' => 'warning',
+            'IN_PROGRESS' => 'primary',
+            'PENDING_REVIEW' => 'info',
+            'REVISION_REQUESTED' => 'danger',
+            'COMPLETED' => 'success',
         ];
-        [$priorityLabel, $priorityClass] = $priorityLabels[$departmentTask->priority] ?? [$departmentTask->priority, 'secondary'];
-        $statusClass = $statusBadgeClasses[$departmentTask->status->value] ?? 'bg-secondary';
+        [$priorityLabel, $priorityVariant] = $priorityMap[$departmentTask->priority] ?? [$departmentTask->priority, 'secondary'];
+        $statusVariant = $statusVariantMap[$departmentTask->status->value] ?? 'secondary';
     @endphp
 
-    <div class="container py-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h1 class="h3 mb-1">{{ $departmentTask->title }}</h1>
-                <div class="d-flex gap-2 align-items-center">
-                    <span class="badge {{ $statusClass }}">{{ $departmentTask->status->label() }}</span>
-                    <span class="badge bg-{{ $priorityClass }}">Ưu tiên: {{ $priorityLabel }}</span>
-                    <span class="text-muted small">Phòng ban #{{ $departmentTask->department_id }}</span>
-                </div>
-            </div>
+    <x-ui.page-header
+        :title="$departmentTask->title"
+        pretitle="Chi tiết nhiệm vụ phòng ban"
+    >
+        <x-slot:actions>
             <a href="{{ route('department-tasks.index') }}" class="btn btn-outline-secondary">
+                <i class="ti ti-arrow-left me-1" aria-hidden="true"></i>
                 Quay lại danh sách
             </a>
-        </div>
+        </x-slot:actions>
+    </x-ui.page-header>
 
-        @if (session('success'))
-            <div class="alert alert-success alert-dismissible fade show" role="alert">
-                {{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Đóng"></button>
-            </div>
-        @endif
+    <div class="row g-3">
+        <div class="col-12">
+            <x-ui.card title="Thông tin chung">
+                <x-slot:actions>
+                    <div class="d-flex align-items-center gap-2">
+                        <x-ui.badge :variant="$priorityVariant">Ưu tiên: {{ $priorityLabel }}</x-ui.badge>
+                        <x-ui.badge :variant="$statusVariant">{{ $departmentTask->status->label() }}</x-ui.badge>
+                    </div>
+                </x-slot:actions>
 
-        @if ($errors->any())
-            <div class="alert alert-danger" role="alert">
-                <ul class="mb-0">
-                    @foreach ($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-
-        <div class="card shadow-sm mb-4">
-            <div class="card-header bg-white fw-semibold">Thông tin nhiệm vụ</div>
-            <div class="card-body">
                 <div class="row g-3 mb-3">
-                    <div class="col-md-4">
-                        <div class="text-muted small">Người giao (Giám đốc)</div>
+                    <div class="col-md-3">
+                        <div class="text-secondary small">Phòng ban phụ trách</div>
+                        <div class="fw-semibold">
+                            {{ $departmentTask->department?->name ?? 'Phòng #'.$departmentTask->department_id }}
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="text-secondary small">Người giao nhiệm vụ</div>
                         <div class="fw-semibold">{{ $departmentTask->creator?->username ?? 'N/A' }}</div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="text-muted small">Thời điểm bắt đầu</div>
-                        <div>{{ $departmentTask->start_at?->copy()->timezone($displayTz)->format('d/m/Y H:i') }}</div>
+                    <div class="col-md-3">
+                        <div class="text-secondary small">Thời điểm bắt đầu</div>
+                        <div>{{ $departmentTask->start_at?->copy()->timezone($displayTz)->format('d/m/Y H:i') ?? '—' }}</div>
                     </div>
-                    <div class="col-md-4">
-                        <div class="text-muted small">Hạn hoàn thành</div>
-                        <div class="fw-semibold text-danger">{{ $departmentTask->deadline_at?->copy()->timezone($displayTz)->format('d/m/Y H:i') }}</div>
+                    <div class="col-md-3">
+                        <div class="text-secondary small">Thời hạn hoàn thành</div>
+                        <div class="fw-semibold">{{ $departmentTask->deadline_at?->copy()->timezone($displayTz)->format('d/m/Y H:i') ?? '—' }}</div>
                     </div>
                 </div>
 
-                <div class="mb-3">
-                    <div class="text-muted small mb-1">Mô tả chi tiết</div>
-                    <div class="border rounded p-3 bg-light">{!! nl2br(e($departmentTask->description)) !!}</div>
-                </div>
+                <hr class="my-3">
 
                 <div class="mb-3">
-                    <div class="text-muted small mb-1">Kết quả mong muốn</div>
-                    <div class="border rounded p-3 bg-light">{!! nl2br(e($departmentTask->expected_result)) !!}</div>
+                    <div class="text-secondary small mb-1">Mô tả chi tiết</div>
+                    <div class="text-body" style="white-space: pre-line;">{{ $departmentTask->description }}</div>
+                </div>
+
+                <div class="mb-0">
+                    <div class="text-secondary small mb-1">Kết quả mong muốn</div>
+                    <div class="text-body" style="white-space: pre-line;">{{ $departmentTask->expected_result }}</div>
                 </div>
 
                 @if ($departmentTask->accepted_at)
-                    <div class="row g-3 pt-2 border-top">
+                    <hr class="my-3">
+                    <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="text-muted small">Người tiếp nhận</div>
+                            <div class="text-secondary small">Người tiếp nhận</div>
                             <div class="fw-semibold">{{ $departmentTask->acceptor?->username ?? 'N/A' }}</div>
                         </div>
                         <div class="col-md-6">
-                            <div class="text-muted small">Thời điểm tiếp nhận</div>
+                            <div class="text-secondary small">Thời điểm tiếp nhận</div>
                             <div>{{ $departmentTask->accepted_at->copy()->timezone($displayTz)->format('d/m/Y H:i') }}</div>
                         </div>
                         @if ($departmentTask->issue_note)
                             <div class="col-12">
-                                <div class="text-muted small mb-1">Ghi chú vướng mắc khi tiếp nhận</div>
-                                <div class="alert alert-warning mb-0">{{ $departmentTask->issue_note }}</div>
+                                <x-ui.alert type="warning" title="Ghi chú vướng mắc khi tiếp nhận" class="mb-0">
+                                    {{ $departmentTask->issue_note }}
+                                </x-ui.alert>
                             </div>
                         @endif
                     </div>
                 @endif
-            </div>
+            </x-ui.card>
         </div>
 
         @can('accept', $departmentTask)
-            <div class="card border-primary shadow-sm mb-4">
-                <div class="card-header bg-primary text-white fw-semibold">
-                    Xác nhận tiếp nhận nhiệm vụ
-                </div>
-                <div class="card-body">
-                    <p class="text-muted small mb-3">
-                        Theo quy định nghiệp vụ (BR-10), Trưởng phòng có trách nhiệm xác nhận tiếp nhận nhiệm vụ được giao. Nếu có vướng mắc ban đầu, vui lòng ghi chú bên dưới.
-                    </p>
+            <div class="col-12">
+                <x-ui.card
+                    title="Xác nhận tiếp nhận nhiệm vụ"
+                    subtitle="Theo quy định nghiệp vụ (BR-10), Trưởng phòng có trách nhiệm xác nhận tiếp nhận nhiệm vụ được giao. Nếu có vướng mắc ban đầu, vui lòng ghi chú bên dưới."
+                >
                     <form action="{{ route('department-tasks.accept', $departmentTask) }}" method="POST">
                         @csrf
-                        <div class="mb-3">
-                            <label for="acceptance_note" class="form-label">Ghi chú vướng mắc (không bắt buộc)</label>
-                            <textarea name="acceptance_note" id="acceptance_note" rows="3" maxlength="2000"
-                                class="form-control @error('acceptance_note') is-invalid @enderror"
-                                placeholder="Nhập ghi chú vướng mắc ban đầu nếu có...">{{ old('acceptance_note') }}</textarea>
-                            @error('acceptance_note')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
+
+                        <x-forms.textarea
+                            name="acceptance_note"
+                            label="Ghi chú vướng mắc (không bắt buộc)"
+                            rows="3"
+                            maxlength="2000"
+                            placeholder="Nhập ghi chú vướng mắc ban đầu nếu có..."
+                        />
+
                         <button type="submit" class="btn btn-primary">
+                            <i class="ti ti-check me-1" aria-hidden="true"></i>
                             Xác nhận tiếp nhận
                         </button>
                     </form>
-                </div>
+                </x-ui.card>
             </div>
         @endcan
 
-        <div class="card shadow-sm">
-            <div class="card-header bg-white fw-semibold">Lịch sử thao tác</div>
-            <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0">
-                    <thead class="table-light">
-                        <tr>
-                            <th>Thời gian</th>
-                            <th>Người thực hiện</th>
-                            <th>Hành động</th>
-                            <th>Chuyển trạng thái</th>
-                            <th>Ghi chú / Lý do</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @forelse ($departmentTask->histories as $history)
-                            <tr>
-                                <td class="text-nowrap">
-                                    {{ $history->created_at?->copy()->timezone($displayTz)->format('d/m/Y H:i') }}
-                                </td>
-                                <td>{{ $history->actor?->username ?? 'Hệ thống' }}</td>
-                                <td><span class="badge bg-secondary">{{ $history->action }}</span></td>
-                                <td>
-                                    @if ($history->from_status || $history->to_status)
-                                        {{ $history->from_status ?? '—' }} → {{ $history->to_status ?? '—' }}
-                                    @else
-                                        —
-                                    @endif
-                                </td>
-                                <td>{{ $history->reason ?? '—' }}</td>
-                            </tr>
-                        @empty
-                            <tr>
-                                <td colspan="5" class="text-center text-muted py-4">
-                                    Chưa có lịch sử thao tác nào.
-                                </td>
-                            </tr>
-                        @endforelse
-                    </tbody>
-                </table>
-            </div>
+        <div class="col-12">
+            <x-ui.card title="Lịch sử thao tác" bodyClass="p-0">
+                @if ($departmentTask->histories->isEmpty())
+                    <x-ui.empty-state
+                        icon="ti-history"
+                        title="Chưa có lịch sử thao tác"
+                        description="Các mốc thay đổi trạng thái của nhiệm vụ sẽ được ghi nhận tại đây."
+                    />
+                @else
+                    <div class="table-responsive">
+                        <table class="table table-vcenter card-table table-hover mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Thời gian</th>
+                                    <th>Người thực hiện</th>
+                                    <th>Hành động</th>
+                                    <th>Chuyển trạng thái</th>
+                                    <th>Ghi chú / Lý do</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach ($departmentTask->histories as $history)
+                                    <tr>
+                                        <td class="text-nowrap text-secondary">
+                                            {{ $history->created_at?->copy()->timezone($displayTz)->format('d/m/Y H:i') }}
+                                        </td>
+                                        <td class="fw-medium">{{ $history->actor?->username ?? 'Hệ thống' }}</td>
+                                        <td>
+                                            <x-ui.badge variant="secondary">{{ $history->action }}</x-ui.badge>
+                                        </td>
+                                        <td class="text-nowrap text-secondary">
+                                            @if ($history->from_status || $history->to_status)
+                                                {{ $history->from_status ?? '—' }} → {{ $history->to_status ?? '—' }}
+                                            @else
+                                                —
+                                            @endif
+                                        </td>
+                                        <td>{{ $history->reason ?? '—' }}</td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </x-ui.card>
         </div>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-</body>
-</html>
+@endsection

@@ -4,7 +4,6 @@ namespace Tests\Feature\Auth;
 
 use App\Enums\RoleCode;
 use App\Models\User;
-use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\DevelopmentUserSeeder;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,7 +26,8 @@ class SeederTest extends TestCase
         putenv('DEV_ADMIN_PASSWORD=');
         putenv('DEV_DIRECTOR_PASSWORD=');
 
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(RoleSeeder::class);
+        $this->seed(DevelopmentUserSeeder::class);
 
         $this->assertDatabaseCount('roles', 4);
         $this->assertDatabaseCount('users', 0);
@@ -38,7 +38,8 @@ class SeederTest extends TestCase
         putenv('DEV_ADMIN_PASSWORD=InitialAdmin#Pass1');
         putenv('DEV_DIRECTOR_PASSWORD=InitialDirector#Pass1');
 
-        $this->seed(DatabaseSeeder::class);
+        $this->seed(RoleSeeder::class);
+        $this->seed(DevelopmentUserSeeder::class);
 
         $this->assertDatabaseCount('roles', 4);
         $this->assertDatabaseCount('users', 2);

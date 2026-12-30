@@ -476,17 +476,19 @@ class AuthenticationTest extends TestCase
         $this->get('/_test/protected-intended')->assertOk()->assertSee('intended-ok');
     }
 
-    public function test_auth_29_authenticated_route_with_account_active_works_without_employees_table(): void
+    public function test_auth_29_authenticated_route_with_account_active_works_without_employee_profile(): void
     {
-        $this->assertFalse(Schema::hasTable('employees'));
+        $this->assertTrue(Schema::hasTable('employees'));
 
         Route::middleware(['web', 'auth', 'account.active'])
             ->get('/_test/module-compat', static fn () => response('module-ok'));
 
         $employee = User::factory()->employee()->mustChangePassword(false)->create([
-            'username' => 'emp_no_employees_tbl',
+            'username' => 'emp_no_employee_profile',
             'password' => 'ValidPass#2026',
         ]);
+
+        $this->assertNull($employee->employee);
 
         $this->post(route('login.store'), [
             'username' => $employee->username,

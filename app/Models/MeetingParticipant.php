@@ -16,11 +16,26 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class MeetingParticipant extends Model
 {
     /**
-     * The meeting_participants table does not use timestamps.
+     * Bảng meeting_participants không sử dụng created_at và updated_at theo ERD.
      */
     public $timestamps = false;
 
     /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'meeting_id' => 'integer',
+            'user_id' => 'integer',
+            'responded_at' => 'datetime',
+            'is_active_invite' => 'boolean',
+        ];
+    }
+
+    /**
+     * Cuộc họp mà lời mời tham gia này thuộc về.
+     *
      * @return BelongsTo<Meeting, $this>
      */
     public function meeting(): BelongsTo
@@ -29,6 +44,8 @@ class MeetingParticipant extends Model
     }
 
     /**
+     * Tài khoản người dùng được mời tham gia cuộc họp.
+     *
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
