@@ -83,6 +83,16 @@ class DepartmentTask extends Model
     }
 
     /**
+     * Individual sub-tasks broken down from this department task (TV4).
+     *
+     * @return HasMany<Task, $this>
+     */
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class, 'department_task_id');
+    }
+
+    /**
      * Versioned reports submitted for this department task.
      *
      * @return HasMany<DepartmentTaskReport, $this>

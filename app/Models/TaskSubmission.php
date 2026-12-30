@@ -22,9 +22,19 @@ class TaskSubmission extends Model
 {
     public $timestamps = false;
 
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
+        return [
+            'task_id' => 'integer',
+            'submitted_by' => 'integer',
+            'reviewed_by' => 'integer',
+            'version_no' => 'integer',
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
     }
 
     /**
@@ -35,6 +45,26 @@ class TaskSubmission extends Model
     public function task(): BelongsTo
     {
         return $this->belongsTo(Task::class);
+    }
+
+    /**
+     * Employee user who submitted this version.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    /**
+     * Manager user who reviewed this version.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
     }
 
     /**

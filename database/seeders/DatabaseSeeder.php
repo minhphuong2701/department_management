@@ -20,9 +20,10 @@ class DatabaseSeeder extends Seeder
                 DevelopmentUserSeeder::class,
                 OrganizationSeeder::class,
                 DepartmentTaskSeeder::class,
+                TaskSeeder::class,
             ]);
         }
 
-        // Integration hook for TV4-TV6 seeders (Tasks, Meetings, Notifications).
+        // Integration hook for TV5-TV6 seeders (Meetings, Notifications).
     }
 }
