@@ -20,7 +20,7 @@ class PasswordController extends Controller
     ) {}
 
     /**
-     * Show the forced or voluntary password change form (FR-06).
+     * Hiển thị biểu mẫu đổi mật khẩu bắt buộc (mật khẩu tạm) hoặc tự nguyện (FR-06).
      */
     public function edit(Request $request): View
     {
@@ -36,7 +36,7 @@ class PasswordController extends Controller
     }
 
     /**
-     * Update the authenticated user's password and revoke older sessions (FR-06, NFR-01).
+     * Cập nhật mật khẩu người dùng đang đăng nhập và thu hồi các phiên cũ (FR-06, NFR-01).
      */
     public function update(UpdatePasswordRequest $request): RedirectResponse
     {

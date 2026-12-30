@@ -17,9 +17,9 @@ class PasswordService
     ) {}
 
     /**
-     * Change the authenticated user's password atomically, revalidating session_version
-     * inside the row-locked transaction before committing, clearing must_change_password,
-     * incrementing session_version, and keeping only the current session valid (FR-06, NFR-01).
+     * Đổi mật khẩu nguyên tử trong transaction có khóa hàng (lockForUpdate):
+     * xác minh lại session_version, xóa cờ must_change_password, tăng session_version
+     * để thu hồi các phiên cũ và chỉ giữ lại phiên hiện tại (FR-06, NFR-01).
      *
      * @throws InvalidSessionVersionException
      * @throws ValidationException
@@ -58,8 +58,7 @@ class PasswordService
                     );
                 }
 
-                // Revalidate server-side session_version on the locked row to block revoked sessions
-                // that passed EnsureAccountState right before an admin revoked or changed session_version.
+                // Xác minh lại session_version trên bản ghi đã khóa để chặn phiên bị thu hồi giữa chừng.
                 if (
                     ! $hasValidSessionVersionType
                     || (int) $rawSessionVersion !== (int) $lockedUser->session_version
@@ -67,8 +66,7 @@ class PasswordService
                     throw new InvalidSessionVersionException;
                 }
 
-                // Re-verify inside the row lock to prevent concurrent requests with the same old password
-                // from overwriting a newer password or double-incrementing session_version.
+                // Kiểm tra lại mật khẩu hiện tại trong khóa hàng để tránh xung đột request đồng thời.
                 if (! Hash::check($currentPassword, $lockedUser->password)) {
                     throw ValidationException::withMessages([
                         'current_password' => 'Mật khẩu hiện tại không chính xác.',
@@ -81,7 +79,7 @@ class PasswordService
                     ]);
                 }
 
-                // User model casts 'password' => 'hashed', so passing plaintext hashes it exactly once.
+                // Model User đã cast 'password' => 'hashed', truyền chuỗi gốc để hash đúng một lần.
                 $lockedUser->forceFill([
                     'password' => $newPassword,
                     'must_change_password' => false,

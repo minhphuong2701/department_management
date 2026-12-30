@@ -17,7 +17,7 @@ class LoginController extends Controller
     ) {}
 
     /**
-     * Display the internal login form (FR-01).
+     * Hiển thị giao diện đăng nhập nội bộ (FR-01).
      */
     public function show(): View
     {
@@ -25,7 +25,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Handle an incoming authentication request (FR-05).
+     * Xử lý yêu cầu đăng nhập bằng tên đăng nhập và mật khẩu (FR-05).
      */
     public function login(LoginRequest $request): RedirectResponse
     {
@@ -42,7 +42,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Log the user out and invalidate the current session (FR-05).
+     * Đăng xuất người dùng và hủy toàn bộ phiên làm việc hiện tại (FR-05).
      */
     public function logout(Request $request): RedirectResponse
     {
@@ -54,7 +54,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Minimal authenticated landing page while TV2's dashboard.index is not yet merged.
+     * Hiển thị trang đích tạm thời sau đăng nhập khi module Dashboard của TV2 chưa tích hợp.
      */
     public function home(Request $request): View
     {
@@ -68,7 +68,7 @@ class LoginController extends Controller
     }
 
     /**
-     * Backward-compatible redirect from /password/change-required to password.edit (FR-06).
+     * Chuyển hướng tương thích từ /password/change-required sang trang đổi mật khẩu (FR-06).
      */
     public function passwordNotice(Request $request): RedirectResponse
     {

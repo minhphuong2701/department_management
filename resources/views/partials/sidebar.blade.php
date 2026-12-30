@@ -1,3 +1,4 @@
+{{-- Thanh điều hướng chính hiển thị theo vai trò người dùng; chỉ bật liên kết khi route đã tồn tại. --}}
 @php
     use App\Enums\RoleCode;
     use Illuminate\Support\Facades\Route;
