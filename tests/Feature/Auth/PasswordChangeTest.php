@@ -3,9 +3,13 @@
 namespace Tests\Feature\Auth;
 
 use App\Enums\RoleCode;
+use App\Exceptions\Auth\InvalidSessionVersionException;
+use App\Http\Middleware\EnsureAccountState;
 use App\Models\User;
 use App\Services\Auth\AuthenticationService;
+use App\Services\Auth\PasswordService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Route;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -430,5 +434,117 @@ class PasswordChangeTest extends TestCase
                 'password' => 'TempPass#2026',
             ])
             ->assertRedirect(route('password.edit'));
+    }
+
+    public function test_pwd_39_42_43_mid_flight_session_version_change_is_rejected_inside_transaction(): void
+    {
+        $user = User::factory()->employee()->mustChangePassword(true)->create([
+            'username' => 'emp_midflight_sv',
+            'password' => 'TempPass#2026',
+            'session_version' => 1,
+        ]);
+        $originalHash = $user->password;
+
+        $this->loginUser($user, 'TempPass#2026');
+        $this->assertSame(1, session()->get(AuthenticationService::SESSION_VERSION_KEY));
+
+        // Simulate admin revoking sessions AFTER EnsureAccountState passed but BEFORE PasswordService locks the row
+        $user->forceFill(['session_version' => 2])->save();
+
+        $response = $this->withoutMiddleware(EnsureAccountState::class)
+            ->patch(route('password.update'), [
+                'current_password' => 'TempPass#2026',
+                'password' => 'NewPass#2026',
+                'password_confirmation' => 'NewPass#2026',
+            ]);
+
+        $response->assertRedirect(route('login'));
+        $response->assertSessionHas('error', 'Phiên đăng nhập đã hết hiệu lực. Vui lòng đăng nhập lại.');
+        $this->assertGuest();
+        $this->assertNull(session()->get(AuthenticationService::SESSION_VERSION_KEY));
+
+        // PWD-42 & PWD-43: DB untouched and revoked session is NOT synced to version 2
+        $fresh = $user->fresh();
+        $this->assertSame($originalHash, $fresh->password);
+        $this->assertTrue($fresh->must_change_password);
+        $this->assertSame(2, $fresh->session_version);
+    }
+
+    public function test_pwd_40_41_42_43_password_service_rejects_missing_or_invalid_session_version(): void
+    {
+        $passwordService = app(PasswordService::class);
+
+        $user = User::factory()->director()->mustChangePassword(true)->create([
+            'username' => 'dir_service_sv',
+            'password' => 'TempPass#2026',
+            'session_version' => 3,
+        ]);
+        $originalHash = $user->password;
+
+        foreach ([null, 'invalid-version', 2] as $badSessionVersion) {
+            $this->actingAs($user);
+            $session = $this->app['session.store'];
+            $session->start();
+            if ($badSessionVersion === null) {
+                $session->forget(AuthenticationService::SESSION_VERSION_KEY);
+            } else {
+                $session->put(AuthenticationService::SESSION_VERSION_KEY, $badSessionVersion);
+            }
+
+            $request = Request::create('/password', 'PATCH');
+            $request->setLaravelSession($session);
+
+            $thrown = false;
+            try {
+                $passwordService->changePassword($request, $user, 'TempPass#2026', 'ValidNew#2026');
+            } catch (InvalidSessionVersionException) {
+                $thrown = true;
+            }
+
+            $this->assertTrue($thrown, 'Expected InvalidSessionVersionException for invalid session_version');
+            $this->assertGuest();
+            $this->assertNull($session->get(AuthenticationService::SESSION_VERSION_KEY));
+
+            $fresh = $user->fresh();
+            $this->assertSame($originalHash, $fresh->password);
+            $this->assertTrue($fresh->must_change_password);
+            $this->assertSame(3, $fresh->session_version);
+        }
+    }
+
+    public function test_pwd_44_45_valid_session_increments_once_and_wrong_current_password_keeps_session_active(): void
+    {
+        $user = User::factory()->manager()->mustChangePassword(false)->create([
+            'username' => 'mgr_sv_exact',
+            'password' => 'CurrentPass#2026',
+            'session_version' => 3,
+        ]);
+
+        $this->loginUser($user, 'CurrentPass#2026');
+
+        // PWD-45: wrong current password fails validation without logging the user out
+        $this->from(route('password.edit'))
+            ->patch(route('password.update'), [
+                'current_password' => 'WrongPass#2026',
+                'password' => 'BrandNew#2026',
+                'password_confirmation' => 'BrandNew#2026',
+            ])
+            ->assertRedirect(route('password.edit'))
+            ->assertSessionHasErrors('current_password');
+
+        $this->assertAuthenticatedAs($user);
+        $this->assertSame(3, session()->get(AuthenticationService::SESSION_VERSION_KEY));
+        $this->assertSame(3, $user->fresh()->session_version);
+
+        // PWD-44: valid password change increments session_version by exactly 1
+        $this->patch(route('password.update'), [
+            'current_password' => 'CurrentPass#2026',
+            'password' => 'BrandNew#2026',
+            'password_confirmation' => 'BrandNew#2026',
+        ])->assertRedirect(route('password.edit'))->assertSessionHas('success');
+
+        $this->assertAuthenticatedAs($user->fresh());
+        $this->assertSame(4, $user->fresh()->session_version);
+        $this->assertSame(4, session()->get(AuthenticationService::SESSION_VERSION_KEY));
     }
 }

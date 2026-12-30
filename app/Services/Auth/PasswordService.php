@@ -2,6 +2,7 @@
 
 namespace App\Services\Auth;
 
+use App\Exceptions\Auth\InvalidSessionVersionException;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -16,9 +17,11 @@ class PasswordService
     ) {}
 
     /**
-     * Change the authenticated user's password atomically, clear must_change_password,
-     * increment session_version to revoke older sessions, and keep the current session valid (FR-06, NFR-01).
+     * Change the authenticated user's password atomically, revalidating session_version
+     * inside the row-locked transaction before committing, clearing must_change_password,
+     * incrementing session_version, and keeping only the current session valid (FR-06, NFR-01).
      *
+     * @throws InvalidSessionVersionException
      * @throws ValidationException
      */
     public function changePassword(
@@ -27,47 +30,73 @@ class PasswordService
         string $currentPassword,
         string $newPassword,
     ): User {
-        /** @var User $updatedUser */
-        $updatedUser = DB::transaction(function () use ($authenticatedUser, $currentPassword, $newPassword): User {
-            $lockedUser = User::query()
-                ->with('role')
-                ->lockForUpdate()
-                ->find($authenticatedUser->getKey());
+        $rawSessionVersion = $request->session()->get(AuthenticationService::SESSION_VERSION_KEY);
+        $hasValidSessionVersionType = is_int($rawSessionVersion)
+            || (is_string($rawSessionVersion) && ctype_digit($rawSessionVersion));
 
-            if (
-                ! ($lockedUser instanceof User)
-                || ! $lockedUser->is_active
-                || ! $this->authenticationService->hasValidRole($lockedUser)
-            ) {
-                throw ValidationException::withMessages([
-                    'current_password' => 'Tài khoản không còn hợp lệ để thực hiện đổi mật khẩu.',
-                ]);
-            }
+        try {
+            /** @var User $updatedUser */
+            $updatedUser = DB::transaction(function () use (
+                $authenticatedUser,
+                $currentPassword,
+                $newPassword,
+                $rawSessionVersion,
+                $hasValidSessionVersionType,
+            ): User {
+                $lockedUser = User::query()
+                    ->with('role')
+                    ->lockForUpdate()
+                    ->find($authenticatedUser->getKey());
 
-            // Re-verify inside the row lock to prevent concurrent requests with the same old password
-            // from overwriting a newer password or double-incrementing session_version.
-            if (! Hash::check($currentPassword, $lockedUser->password)) {
-                throw ValidationException::withMessages([
-                    'current_password' => 'Mật khẩu hiện tại không chính xác.',
-                ]);
-            }
+                if (
+                    ! ($lockedUser instanceof User)
+                    || ! $lockedUser->is_active
+                    || ! $this->authenticationService->hasValidRole($lockedUser)
+                ) {
+                    throw new InvalidSessionVersionException(
+                        'Tài khoản của bạn đã bị khóa hoặc không còn hợp lệ. Vui lòng đăng nhập lại.'
+                    );
+                }
 
-            if (Hash::check($newPassword, $lockedUser->password)) {
-                throw ValidationException::withMessages([
-                    'password' => 'Mật khẩu mới phải khác mật khẩu hiện tại.',
-                ]);
-            }
+                // Revalidate server-side session_version on the locked row to block revoked sessions
+                // that passed EnsureAccountState right before an admin revoked or changed session_version.
+                if (
+                    ! $hasValidSessionVersionType
+                    || (int) $rawSessionVersion !== (int) $lockedUser->session_version
+                ) {
+                    throw new InvalidSessionVersionException;
+                }
 
-            // User model casts 'password' => 'hashed', so passing plaintext hashes it exactly once.
-            $lockedUser->forceFill([
-                'password' => $newPassword,
-                'must_change_password' => false,
-                'session_version' => ((int) $lockedUser->session_version) + 1,
-            ])->save();
+                // Re-verify inside the row lock to prevent concurrent requests with the same old password
+                // from overwriting a newer password or double-incrementing session_version.
+                if (! Hash::check($currentPassword, $lockedUser->password)) {
+                    throw ValidationException::withMessages([
+                        'current_password' => 'Mật khẩu hiện tại không chính xác.',
+                    ]);
+                }
 
-            // AuditLogService integration point for W3-1 (never log plaintext or hashed passwords).
-            return $lockedUser;
-        });
+                if (Hash::check($newPassword, $lockedUser->password)) {
+                    throw ValidationException::withMessages([
+                        'password' => 'Mật khẩu mới phải khác mật khẩu hiện tại.',
+                    ]);
+                }
+
+                // User model casts 'password' => 'hashed', so passing plaintext hashes it exactly once.
+                $lockedUser->forceFill([
+                    'password' => $newPassword,
+                    'must_change_password' => false,
+                    'session_version' => ((int) $lockedUser->session_version) + 1,
+                ])->save();
+
+                // AuditLogService integration point for W3-1 (never log plaintext or hashed passwords).
+                return $lockedUser;
+            });
+        } catch (InvalidSessionVersionException $exception) {
+            // Revoke the invalid session safely AFTER the database transaction has rolled back.
+            $this->authenticationService->logout($request);
+
+            throw $exception;
+        }
 
         // Only update the active session after the database transaction commits.
         Auth::setUser($updatedUser);

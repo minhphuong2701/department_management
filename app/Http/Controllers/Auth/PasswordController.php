@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Exceptions\Auth\InvalidSessionVersionException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\UpdatePasswordRequest;
 use App\Models\User;
@@ -43,12 +44,18 @@ class PasswordController extends Controller
         $user = $request->user();
         $wasForced = (bool) $user->must_change_password;
 
-        $updatedUser = $this->passwordService->changePassword(
-            request: $request,
-            authenticatedUser: $user,
-            currentPassword: (string) $request->validated('current_password'),
-            newPassword: (string) $request->validated('password'),
-        );
+        try {
+            $updatedUser = $this->passwordService->changePassword(
+                request: $request,
+                authenticatedUser: $user,
+                currentPassword: (string) $request->validated('current_password'),
+                newPassword: (string) $request->validated('password'),
+            );
+        } catch (InvalidSessionVersionException $exception) {
+            return redirect()
+                ->route('login')
+                ->with('error', $exception->getMessage());
+        }
 
         if ($wasForced) {
             return redirect()
