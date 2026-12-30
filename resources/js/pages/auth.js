@@ -1,9 +1,10 @@
 /**
- * Authentication & Password Change page enhancements:
- * - Independent password visibility toggles (supports multiple password fields on one form)
- * - Single-submit loading guard (forms still submit normally when JS is disabled)
+ * Tiện ích tương tác cho trang Đăng nhập và Đổi mật khẩu:
+ * - Chuyển đổi trạng thái ẩn/hiện mật khẩu độc lập cho từng ô nhập
+ * - Chống gửi biểu mẫu trùng lặp (single-submit) và hiển thị trạng thái đang xử lý
  */
 document.addEventListener('DOMContentLoaded', () => {
+    // Chuyển đổi trạng thái ẩn/hiện mật khẩu theo thuộc tính data-password-toggle.
     document.querySelectorAll('[data-password-toggle]').forEach((toggleButton) => {
         toggleButton.addEventListener('click', () => {
             const targetId = toggleButton.getAttribute('data-password-toggle');

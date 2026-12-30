@@ -11,6 +11,9 @@ use Throwable;
 class AttachmentStorage
 {
     /**
+     * Kiểm tra định dạng/dung lượng tệp (tối đa 10 MB), lưu vào private disk 'local'
+     * và tạo bản ghi TaskAttachment; tự động xóa tệp nếu ghi cơ sở dữ liệu thất bại (NFR-10).
+     *
      * @param  array{submission_id?: int, report_id?: int}  $owner
      */
     public function store(UploadedFile $file, array $owner, int $userId): TaskAttachment

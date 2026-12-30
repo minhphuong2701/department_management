@@ -11,8 +11,10 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureUserHasRole
 {
     /**
-     * Restrict access to authenticated users whose server-side RoleCode matches
-     * one of the explicitly configured roles (OR semantics, fail-closed, BR-02, FR-08, NFR-02).
+     * Giới hạn quyền truy cập theo vai trò (RoleCode) lưu trên server.
+     *
+     * Áp dụng ngữ nghĩa OR giữa các vai trò được khai báo và fail-closed (403)
+     * nếu cấu hình route không hợp lệ hoặc người dùng không đủ quyền (BR-02, FR-08, NFR-02).
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
@@ -27,7 +29,7 @@ class EnsureUserHasRole
         foreach ($roles as $roleParameter) {
             $parsedRole = RoleCode::tryFrom(trim($roleParameter));
 
-            // Fail closed if any role parameter on the route is misconfigured.
+            // Từ chối ngay (fail-closed) nếu tham số vai trò trên route bị khai báo sai.
             if (! ($parsedRole instanceof RoleCode)) {
                 abort(403, 'Bạn không có quyền truy cập chức năng này.');
             }

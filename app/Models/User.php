@@ -46,7 +46,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Workvia uses session_version invalidation without a remember_token column (ERD01).
+     * Workvia quản lý thu hồi phiên bằng session_version, không dùng cột remember_token (ERD01).
      */
     public function getRememberTokenName(): string
     {
@@ -54,6 +54,8 @@ class User extends Authenticatable
     }
 
     /**
+     * Vai trò hệ thống được gán cho tài khoản.
+     *
      * @return BelongsTo<Role, $this>
      */
     public function role(): BelongsTo
@@ -62,6 +64,8 @@ class User extends Authenticatable
     }
 
     /**
+     * Hồ sơ nhân viên gắn với tài khoản (quan hệ 1:0..1, ADMIN/DIRECTOR có thể không có).
+     *
      * @return HasOne<Employee, $this>
      */
     public function employee(): HasOne
@@ -70,6 +74,8 @@ class User extends Authenticatable
     }
 
     /**
+     * Danh sách nhật ký thao tác hệ thống do tài khoản này thực hiện.
+     *
      * @return HasMany<AuditLog, $this>
      */
     public function auditLogs(): HasMany
@@ -77,6 +83,9 @@ class User extends Authenticatable
         return $this->hasMany(AuditLog::class, 'actor_user_id');
     }
 
+    /**
+     * Lấy mã vai trò (RoleCode) của tài khoản một cách an toàn.
+     */
     public function roleCode(): ?RoleCode
     {
         $role = $this->relationLoaded('role') ? $this->getRelation('role') : $this->role;
@@ -90,11 +99,17 @@ class User extends Authenticatable
         return is_string($rawCode) ? RoleCode::tryFrom($rawCode) : null;
     }
 
+    /**
+     * Kiểm tra tài khoản có đúng vai trò được chỉ định hay không.
+     */
     public function hasRole(RoleCode $role): bool
     {
         return $this->roleCode() === $role;
     }
 
+    /**
+     * Kiểm tra tài khoản có thuộc một trong các vai trò được chỉ định hay không.
+     */
     public function hasAnyRole(RoleCode ...$roles): bool
     {
         $currentRole = $this->roleCode();

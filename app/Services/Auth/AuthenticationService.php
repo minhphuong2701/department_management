@@ -19,7 +19,7 @@ class AuthenticationService
     public const DECAY_SECONDS = 60;
 
     /**
-     * Authenticate an active user by username and password with rate limiting (FR-05, NFR-01).
+     * Xác thực tài khoản đang hoạt động bằng username/password kèm giới hạn số lần thử (FR-05, NFR-01).
      *
      * @throws ValidationException
      */
@@ -65,8 +65,7 @@ class AuthenticationService
     }
 
     /**
-     * Safely verify that the user has an assigned role whose raw code maps to RoleCode
-     * without triggering a ValueError from backed enum casting on corrupted data.
+     * Kiểm tra tài khoản có vai trò hợp lệ ánh xạ được sang RoleCode mà không phát sinh ValueError.
      */
     public function hasValidRole(User $user): bool
     {
@@ -82,7 +81,7 @@ class AuthenticationService
     }
 
     /**
-     * Terminate the current authenticated session safely (FR-05).
+     * Đăng xuất an toàn, hủy phiên hiện tại và tái tạo CSRF token (FR-05).
      */
     public function logout(Request $request): void
     {
@@ -92,7 +91,7 @@ class AuthenticationService
     }
 
     /**
-     * Determine the safe internal post-login destination without creating redirect loops.
+     * Xác định đường dẫn đích nội bộ an toàn sau khi đăng nhập, tránh vòng lặp chuyển hướng.
      */
     public function resolvePostLoginUrl(User $user): string
     {
@@ -112,8 +111,8 @@ class AuthenticationService
     }
 
     /**
-     * Resolve a strictly validated internal intended URL after login, preventing open redirects,
-     * redirect loops, and bypassing must_change_password.
+     * Trả về URL dự định nội bộ hợp lệ sau đăng nhập; chặn open redirect,
+     * vòng lặp chuyển hướng và bỏ qua bước bắt buộc đổi mật khẩu.
      */
     public function resolveSafeIntendedUrl(Request $request, User $user): string
     {

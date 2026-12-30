@@ -16,12 +16,11 @@ use RuntimeException;
 class OrganizationSeeder extends Seeder
 {
     /**
-     * Seed sample positions, departments, employees, and manager appointments
-     * for local/testing environments only (FR-10..FR-14, BR-01, BR-02, BR-09).
+     * Khởi tạo dữ liệu mẫu chức vụ, phòng ban, nhân viên và bổ nhiệm Trưởng phòng
+     * cho môi trường local/testing (FR-10..FR-14, BR-01, BR-02, BR-09).
      *
-     * Idempotent and fail-safe: validates existing records before reusing them,
-     * never overwrites existing credentials or business data, and rolls back the
-     * entire transaction on any integrity conflict.
+     * Đảm bảo idempotent và an toàn: xác thực bản ghi hiện hữu trước khi tái sử dụng,
+     * không ghi đè mật khẩu/dữ liệu nghiệp vụ và rollback toàn bộ transaction nếu có xung đột.
      */
     public function run(): void
     {
