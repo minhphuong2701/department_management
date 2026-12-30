@@ -107,6 +107,9 @@ class CommonLayoutTest extends TestCase
 
         $director = User::factory()->director()->create(['username' => 'director_active_test']);
 
+        $tasksIndexUrl = preg_quote(route('department-tasks.index'), '/');
+        $reportsIndexUrl = preg_quote(route('department-tasks.reports.index'), '/');
+
         foreach (['/_test/department-tasks', '/_test/department-tasks/create', '/_test/department-tasks/42'] as $uri) {
             $response = $this->actingAs($director)->get($uri);
             $response->assertOk();
@@ -114,12 +117,12 @@ class CommonLayoutTest extends TestCase
 
             $this->assertSame(1, substr_count($html, 'aria-current="page"'), "Expected exactly 1 active nav item on {$uri}");
             $this->assertMatchesRegularExpression(
-                '/class="nav-link active"[^>]*href="[^"]*\/_test\/department-tasks"[^>]*aria-current="page"/s',
+                '/class="nav-link active"[^>]*href="'.$tasksIndexUrl.'"[^>]*aria-current="page"/s',
                 $html,
                 "Expected Nhiệm vụ phòng ban to be active on {$uri}"
             );
             $this->assertDoesNotMatchRegularExpression(
-                '/class="nav-link active"[^>]*href="[^"]*\/_test\/department-tasks\/reports"/s',
+                '/class="nav-link active"[^>]*href="'.$reportsIndexUrl.'"[^>]*aria-current="page"/s',
                 $html,
                 "Expected Báo cáo nhiệm vụ NOT to be active on {$uri}"
             );
@@ -131,11 +134,11 @@ class CommonLayoutTest extends TestCase
 
         $this->assertSame(1, substr_count($reportHtml, 'aria-current="page"'));
         $this->assertMatchesRegularExpression(
-            '/class="nav-link active"[^>]*href="[^"]*\/_test\/department-tasks\/reports"[^>]*aria-current="page"/s',
+            '/class="nav-link active"[^>]*href="'.$reportsIndexUrl.'"[^>]*aria-current="page"/s',
             $reportHtml
         );
         $this->assertDoesNotMatchRegularExpression(
-            '/class="nav-link active"[^>]*href="[^"]*\/_test\/department-tasks"[^>]*aria-current="page"/s',
+            '/class="nav-link active"[^>]*href="'.$tasksIndexUrl.'"[^>]*aria-current="page"/s',
             $reportHtml
         );
     }
