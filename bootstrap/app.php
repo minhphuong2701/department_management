@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\EnsureAccountState;
+use App\Http\Middleware\EnsureUserHasRole;
 use App\Models\User;
 use App\Services\Auth\AuthenticationService;
 use Illuminate\Foundation\Application;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'account.active' => EnsureAccountState::class,
+            'role' => EnsureUserHasRole::class,
         ]);
 
         $middleware->redirectGuestsTo(static fn (): string => route('login'));
