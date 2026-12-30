@@ -66,7 +66,7 @@ Route::middleware(['auth', 'account.active'])
   3. So khớp `session('auth.session_version')` với `users.session_version` (thu hồi phiên cũ tức thì khi khóa tài khoản hoặc đổi/reset mật khẩu).
   4. Chặn truy cập nghiệp vụ nếu `must_change_password = true` (đẩy về `route('password.edit')`).
 - **Policy**: Kiểm tra quyền trên từng đối tượng cụ thể (`Gate::authorize(...)`).
-- **Role Middleware**: Dự kiến triển khai ở **Prompt 09** (chưa tồn tại trong codebase hiện tại).
+- **`role:...`** (`App\Http\Middleware\EnsureUserHasRole`, đã triển khai ở **Prompt 09**): Kiểm tra vai trò của người dùng theo `RoleCode` (hỗ trợ nhiều vai trò theo quan hệ OR, ví dụ `role:ADMIN`, `role:DIRECTOR,MANAGER`; fail-closed trả HTTP 403 nếu thiếu quyền hoặc cấu hình sai). Xem chi tiết tại `docs/AUTHORIZATION_GUIDELINES.md`.
 
 ---
 
