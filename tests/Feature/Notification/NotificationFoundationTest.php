@@ -7,6 +7,7 @@ use App\Enums\ReminderType;
 use App\Models\DeadlineReminder;
 use App\Models\Notification;
 use App\Models\User;
+use App\Services\Auth\AuthenticationService;
 use App\Services\Notification\NotificationService;
 use Database\Seeders\NotificationSampleSeeder;
 use Illuminate\Database\QueryException;
@@ -15,10 +16,12 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
+use Tests\Concerns\InteractsWithAuthenticatedUsers;
 use Tests\TestCase;
 
 class NotificationFoundationTest extends TestCase
 {
+    use InteractsWithAuthenticatedUsers;
     use RefreshDatabase;
 
     public function test_notifications_and_deadline_reminders_tables_match_erd04(): void
@@ -242,8 +245,8 @@ class NotificationFoundationTest extends TestCase
 
     public function test_notifications_page_displays_only_authenticated_users_notifications(): void
     {
-        $owner = User::factory()->employee()->create();
-        $other = User::factory()->employee()->create();
+        $owner = User::factory()->employee()->mustChangePassword(false)->create();
+        $other = User::factory()->employee()->mustChangePassword(false)->create();
 
         Notification::query()->create([
             'event_key' => 'owner.event:1',
@@ -263,11 +266,44 @@ class NotificationFoundationTest extends TestCase
             'target_id' => 2,
         ]);
 
-        $response = $this->actingAs($owner)->get(route('notifications.index'));
+        $response = $this->actingAsActiveUser($owner)->get(route('notifications.index'));
 
         $response->assertOk();
         $response->assertSee('Thông báo của bạn');
+        $response->assertSee('Theo dõi thông báo công việc, nhiệm vụ phòng ban, lịch họp và nhắc hạn.');
         $response->assertDontSee('Thông báo người khác');
         $response->assertSee(route('notifications.index'));
+    }
+
+    public function test_notifications_route_enforces_auth_and_account_active_middleware(): void
+    {
+        $this->get(route('notifications.index'))->assertRedirect(route('login'));
+
+        $inactive = User::factory()->employee()->inactive()->mustChangePassword(false)->create();
+        $this->actingAsActiveUser($inactive)
+            ->get(route('notifications.index'))
+            ->assertRedirect(route('login'));
+
+        $forcedPassword = User::factory()->employee()->mustChangePassword(true)->create();
+        $this->actingAsActiveUser($forcedPassword)
+            ->get(route('notifications.index'))
+            ->assertRedirect(route('password.edit'));
+
+        $active = User::factory()->employee()->mustChangePassword(false)->create();
+        $this->actingAs($active)
+            ->withSession([AuthenticationService::SESSION_VERSION_KEY => 999])
+            ->get(route('notifications.index'))
+            ->assertRedirect(route('login'));
+    }
+
+    public function test_notification_sample_seeder_skips_in_production(): void
+    {
+        User::factory()->director()->create();
+
+        $this->app->detectEnvironment(static fn (): string => 'production');
+        (new NotificationSampleSeeder)->run(app(NotificationService::class));
+
+        $this->assertDatabaseCount('notifications', 0);
+        $this->assertDatabaseCount('deadline_reminders', 0);
     }
 }

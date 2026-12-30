@@ -215,5 +215,5 @@ Hệ thống có 4 vai trò cố định (`App\Enums\RoleCode`): `ADMIN`, `DIREC
 | **Tổ chức (TV2)** | Migrations, Models (`Position`, `Department`, `Employee`, `User::employee`), `OrganizationSeeder` (CRUD & Dashboard thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng |
 | **Nhiệm vụ phòng ban (TV3)** | Migrations (`department_tasks`, `department_task_reports`, `task_histories`), Giao nhiệm vụ (`FR-19`), Tiếp nhận bắt buộc (`FR-20`), Chuẩn hóa múi giờ & điều kiện phòng ban, Giao diện Tabler (Báo cáo & xác nhận cuối thuộc giai đoạn tiếp theo) | Đã tích hợp giao & tiếp nhận |
 | **Công việc cá nhân (TV4)** | Migrations (`tasks`, `task_submissions`, `task_attachments`, FK `task_histories.task_id`), Enum `TaskStatus`, Models, `AttachmentStorage`, `TaskSeeder` (Controller, Policy & Blade Views thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng dữ liệu |
-| **Lịch họp & Thông báo chung (TV5)** | Đang chuẩn bị tích hợp | Chưa tích hợp |
-| **Thông báo & Nhắc hạn (TV6)** | Đang chuẩn bị tích hợp | Chưa tích hợp |
+| **Lịch họp & Thông báo chung (TV5)** | Migrations & Models `meetings`, `meeting_participants` (Announcements, Controller, Policy & Blade Views thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng lịch họp |
+| **Thông báo & Nhắc hạn (TV6)** | Migrations (`notifications`, `deadline_reminders`), Enums, Models, `NotificationService`, `NotificationController`, giao diện `/notifications` tích hợp chuông thông báo trên Header (Scheduler & nút đánh dấu đã đọc thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng & giao diện |
