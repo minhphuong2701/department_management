@@ -1,8 +1,12 @@
 <?php
 
+use App\Http\Middleware\EnsureAccountState;
+use App\Models\User;
+use App\Services\Auth\AuthenticationService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -11,7 +15,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'account.active' => EnsureAccountState::class,
+        ]);
+
+        $middleware->redirectGuestsTo(static fn (): string => route('login'));
+
+        $middleware->redirectUsersTo(static function (Request $request): string {
+            $user = $request->user();
+
+            if ($user instanceof User) {
+                return app(AuthenticationService::class)->resolvePostLoginUrl($user);
+            }
+
+            return route('home');
+        });
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -5,6 +5,7 @@ namespace Tests\Feature\Layout;
 use App\Enums\RoleCode;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\MessageBag;
@@ -141,6 +142,16 @@ class CommonLayoutTest extends TestCase
 
     public function test_sidebar_handles_missing_routes_gracefully_without_dead_links(): void
     {
+        $isolated = new RouteCollection;
+        foreach (app('router')->getRoutes()->getRoutes() as $route) {
+            if ($route->getName() !== 'admin.accounts.index') {
+                $isolated->add($route);
+            }
+        }
+        $isolated->refreshNameLookups();
+        $isolated->refreshActionLookups();
+        app('router')->setRoutes($isolated);
+
         $admin = User::factory()->admin()->create(['username' => 'admin_missing_route']);
         $this->actingAs($admin);
 
