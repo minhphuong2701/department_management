@@ -19,11 +19,10 @@ use Illuminate\Support\Facades\Storage;
 class TaskSeeder extends Seeder
 {
     /**
-     * Seed sample individual tasks, submissions, and attachments for local/testing.
+     * Khởi tạo công việc cá nhân mẫu, bài nộp kết quả và tệp đính kèm cho môi trường local/testing.
      *
-     * Requires an accepted (IN_PROGRESS) DepartmentTask in an eligible active Department
-     * with an active Manager and at least one active Employee in the same department.
-     * Idempotent and never hardcodes IDs or mutates existing DepartmentTask statuses.
+     * Yêu cầu tồn tại nhiệm vụ phòng ban đã được Trưởng phòng tiếp nhận (IN_PROGRESS) trong phòng ban
+     * đủ điều kiện kèm ít nhất một nhân viên đang hoạt động cùng phòng ban; đảm bảo idempotent.
      */
     public function run(): void
     {

@@ -36,6 +36,8 @@ class Employee extends Model
     }
 
     /**
+     * Tài khoản đăng nhập gắn với hồ sơ nhân viên.
+     *
      * @return BelongsTo<User, $this>
      */
     public function user(): BelongsTo
@@ -44,6 +46,8 @@ class Employee extends Model
     }
 
     /**
+     * Phòng ban trực thuộc của nhân viên (BR-01).
+     *
      * @return BelongsTo<Department, $this>
      */
     public function department(): BelongsTo
@@ -52,6 +56,8 @@ class Employee extends Model
     }
 
     /**
+     * Chức vụ nghiệp vụ của nhân viên.
+     *
      * @return BelongsTo<Position, $this>
      */
     public function position(): BelongsTo

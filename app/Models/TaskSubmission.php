@@ -38,7 +38,7 @@ class TaskSubmission extends Model
     }
 
     /**
-     * Task this submission belongs to.
+     * Công việc cá nhân mà lần nộp kết quả này thuộc về.
      *
      * @return BelongsTo<Task, $this>
      */
@@ -48,7 +48,7 @@ class TaskSubmission extends Model
     }
 
     /**
-     * Employee user who submitted this version.
+     * Tài khoản nhân viên đã nộp phiên bản kết quả này.
      *
      * @return BelongsTo<User, $this>
      */
@@ -58,7 +58,7 @@ class TaskSubmission extends Model
     }
 
     /**
-     * Manager user who reviewed this version.
+     * Tài khoản Trưởng phòng thực hiện nghiệm thu phiên bản này.
      *
      * @return BelongsTo<User, $this>
      */
@@ -68,7 +68,7 @@ class TaskSubmission extends Model
     }
 
     /**
-     * Files attached to this submission.
+     * Danh sách tệp đính kèm thuộc lần nộp kết quả này.
      *
      * @return HasMany<TaskAttachment, $this>
      */

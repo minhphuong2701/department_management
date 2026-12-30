@@ -19,10 +19,8 @@ use Throwable;
 class DepartmentTaskService
 {
     /**
-     * Normalize a user-provided datetime (interpreted in app.display_timezone)
-     * or an existing DateTimeInterface into a UTC CarbonImmutable instance.
-     *
-     * Never double-converts values that are already DateTimeInterface instances.
+     * Chuẩn hóa thời gian người dùng nhập (theo app.display_timezone) hoặc DateTimeInterface
+     * sang CarbonImmutable múi giờ UTC, tránh chuyển đổi UTC hai lần.
      */
     public static function parseDisplayDateTimeToUtc(mixed $value): ?CarbonImmutable
     {
@@ -49,7 +47,9 @@ class DepartmentTaskService
     }
 
     /**
-     * Create a new department-level task in PENDING_ACCEPTANCE status (FR-19).
+     * Tạo nhiệm vụ cấp phòng ban mới do Giám đốc giao ở trạng thái PENDING_ACCEPTANCE (FR-19).
+     *
+     * Kiểm tra lại phòng ban đủ điều kiện dưới khóa hàng (lockForUpdate) và ghi TaskHistory trong cùng transaction.
      *
      * @param  array<string, mixed>  $data
      */
@@ -125,9 +125,10 @@ class DepartmentTaskService
     }
 
     /**
-     * Mandatory acceptance of a department task by its current active Manager (FR-20, BR-10).
-     * Re-verifies department & manager eligibility on live locked state inside the transaction.
-     * Moves status from PENDING_ACCEPTANCE -> IN_PROGRESS.
+     * Xác nhận tiếp nhận nhiệm vụ phòng ban bắt buộc của Trưởng phòng (FR-20, BR-10).
+     *
+     * Khóa bản ghi nhiệm vụ và phòng ban trong transaction để kiểm tra lại Trưởng phòng hiện tại,
+     * chuyển trạng thái PENDING_ACCEPTANCE -> IN_PROGRESS và ghi lịch sử ACCEPTED.
      *
      * @throws AuthorizationException
      */
@@ -184,8 +185,9 @@ class DepartmentTaskService
     }
 
     /**
-     * Shared history logger for both TV3 (department_tasks) and TV4 (tasks).
-     * Enforces the Exclusive Arc rule: exactly one of departmentTaskId or taskId must be set.
+     * Ghi nhận lịch sử thao tác dùng chung cho nhiệm vụ phòng ban (TV3) và công việc cá nhân (TV4).
+     *
+     * Áp dụng quy tắc Exclusive Arc: chỉ được truyền đúng một trong hai khóa departmentTaskId hoặc taskId.
      */
     public function recordHistory(
         User $actor,

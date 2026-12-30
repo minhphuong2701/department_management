@@ -20,6 +20,9 @@ class DepartmentTaskController extends Controller
         private readonly DepartmentTaskService $departmentTaskService,
     ) {}
 
+    /**
+     * Hiển thị danh sách nhiệm vụ phòng ban theo phạm vi quyền (Director xem tất cả, Manager xem phòng ban mình).
+     */
     public function index(Request $request): View
     {
         Gate::authorize('viewAny', DepartmentTask::class);
@@ -46,6 +49,9 @@ class DepartmentTaskController extends Controller
         return view('department-tasks.index', compact('tasks'));
     }
 
+    /**
+     * Hiển thị biểu mẫu giao nhiệm vụ phòng ban mới cho Giám đốc (FR-19).
+     */
     public function create(): View
     {
         Gate::authorize('create', DepartmentTask::class);
@@ -58,6 +64,9 @@ class DepartmentTaskController extends Controller
         return view('department-tasks.create', compact('departments'));
     }
 
+    /**
+     * Lưu nhiệm vụ phòng ban mới ở trạng thái chờ tiếp nhận (FR-19).
+     */
     public function store(StoreDepartmentTaskRequest $request): RedirectResponse
     {
         $task = $this->departmentTaskService->createTask(
@@ -70,6 +79,9 @@ class DepartmentTaskController extends Controller
             ->with('success', 'Đã giao nhiệm vụ phòng ban thành công.');
     }
 
+    /**
+     * Hiển thị chi tiết nhiệm vụ phòng ban kèm lịch sử thao tác.
+     */
     public function show(DepartmentTask $departmentTask): View
     {
         Gate::authorize('view', $departmentTask);
@@ -86,6 +98,9 @@ class DepartmentTaskController extends Controller
         return view('department-tasks.show', compact('departmentTask'));
     }
 
+    /**
+     * Xác nhận tiếp nhận nhiệm vụ phòng ban bắt buộc của Trưởng phòng (FR-20, BR-10).
+     */
     public function accept(AcceptDepartmentTaskRequest $request, DepartmentTask $departmentTask): RedirectResponse
     {
         $this->departmentTaskService->acceptTask(

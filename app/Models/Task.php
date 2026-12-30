@@ -47,7 +47,7 @@ class Task extends Model
     }
 
     /**
-     * Parent department task (TV3) that this individual task belongs to.
+     * Nhiệm vụ phòng ban cha (TV3) mà công việc cá nhân này trực thuộc.
      *
      * @return BelongsTo<DepartmentTask, $this>
      */
@@ -57,7 +57,7 @@ class Task extends Model
     }
 
     /**
-     * Employee user this task is assigned to.
+     * Tài khoản nhân viên được giao thực hiện công việc.
      *
      * @return BelongsTo<User, $this>
      */
@@ -67,7 +67,7 @@ class Task extends Model
     }
 
     /**
-     * Manager user who assigned this task.
+     * Tài khoản Trưởng phòng đã phân công công việc.
      *
      * @return BelongsTo<User, $this>
      */
@@ -77,7 +77,7 @@ class Task extends Model
     }
 
     /**
-     * Versioned result submissions for this task.
+     * Danh sách các phiên bản nộp kết quả của công việc theo thứ tự version_no.
      *
      * @return HasMany<TaskSubmission, $this>
      */
@@ -87,7 +87,7 @@ class Task extends Model
     }
 
     /**
-     * Audit history entries for this individual task (TV3 shared table).
+     * Lịch sử thao tác của công việc cá nhân trong bảng dùng chung task_histories.
      *
      * @return HasMany<TaskHistory, $this>
      */

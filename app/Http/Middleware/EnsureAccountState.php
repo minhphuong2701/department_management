@@ -17,7 +17,8 @@ class EnsureAccountState
     ) {}
 
     /**
-     * Enforce active account status, session_version match, and temporary password gate (FR-06, FR-09, NFR-01).
+     * Kiểm tra trạng thái hoạt động của tài khoản, đối chiếu session_version và
+     * chặn truy cập nếu người dùng chưa đổi mật khẩu tạm (FR-06, FR-09, NFR-01).
      */
     public function handle(Request $request, Closure $next): Response
     {
