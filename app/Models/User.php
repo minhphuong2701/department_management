@@ -68,8 +68,28 @@ class User extends Authenticatable
         return $this->hasMany(AuditLog::class, 'actor_user_id');
     }
 
+    public function roleCode(): ?RoleCode
+    {
+        $role = $this->relationLoaded('role') ? $this->getRelation('role') : $this->role;
+
+        if (! ($role instanceof Role)) {
+            return null;
+        }
+
+        $rawCode = $role->getRawOriginal('code');
+
+        return is_string($rawCode) ? RoleCode::tryFrom($rawCode) : null;
+    }
+
     public function hasRole(RoleCode $role): bool
     {
-        return $this->role?->code === $role;
+        return $this->roleCode() === $role;
+    }
+
+    public function hasAnyRole(RoleCode ...$roles): bool
+    {
+        $currentRole = $this->roleCode();
+
+        return $currentRole instanceof RoleCode && in_array($currentRole, $roles, true);
     }
 }
