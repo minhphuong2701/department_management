@@ -2,10 +2,20 @@
 
 @section('title', 'Thông báo cá nhân')
 
+@section('breadcrumbs')
+    <ol class="breadcrumb breadcrumb-arrows mb-0">
+        <li class="breadcrumb-item">
+            <a href="{{ Route::has('dashboard.index') ? route('dashboard.index') : route('home') }}">Tổng quan</a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Thông báo cá nhân</li>
+    </ol>
+@endsection
+
 @section('content')
     <x-ui.page-header
         title="Thông báo cá nhân"
-        subtitle="Theo dõi thông báo công việc, nhiệm vụ phòng ban, lịch họp và nhắc hạn."
+        pretitle="Trung tâm thông báo"
+        description="Theo dõi thông báo công việc, nhiệm vụ phòng ban, lịch họp và nhắc hạn."
     />
 
     <x-ui.card bodyClass="p-0">

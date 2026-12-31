@@ -20,9 +20,11 @@ class DatabaseSeeder extends Seeder
                 DevelopmentUserSeeder::class,
                 OrganizationSeeder::class,
                 DepartmentTaskSeeder::class,
+                TaskSeeder::class,
+                NotificationSampleSeeder::class,
             ]);
         }
 
-        // Integration hook for TV4-TV6 seeders (Tasks, Meetings, Notifications).
+        // Điểm mở rộng cho các seeder tiếp theo của TV5 (Meetings, Announcements).
     }
 }

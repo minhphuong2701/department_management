@@ -3,32 +3,97 @@
 namespace App\Services\Task;
 
 use App\Enums\DepartmentTaskStatus;
+use App\Models\Department;
 use App\Models\DepartmentTask;
 use App\Models\TaskHistory;
 use App\Models\User;
-use Illuminate\Support\Carbon;
+use Carbon\CarbonImmutable;
+use DateTimeInterface;
+use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Throwable;
 
 class DepartmentTaskService
 {
     /**
-     * Create a new department-level task in PENDING_ACCEPTANCE status (FR-19).
+     * Chuẩn hóa thời gian người dùng nhập (theo app.display_timezone) hoặc DateTimeInterface
+     * sang CarbonImmutable múi giờ UTC, tránh chuyển đổi UTC hai lần.
+     */
+    public static function parseDisplayDateTimeToUtc(mixed $value): ?CarbonImmutable
+    {
+        if ($value instanceof DateTimeInterface) {
+            return CarbonImmutable::instance($value)->utc();
+        }
+
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return null;
+        }
+
+        try {
+            $displayTimezone = (string) config('app.display_timezone', 'Asia/Ho_Chi_Minh');
+
+            return CarbonImmutable::parse($trimmed, $displayTimezone)->utc();
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Tạo nhiệm vụ cấp phòng ban mới do Giám đốc giao ở trạng thái PENDING_ACCEPTANCE (FR-19).
+     *
+     * Kiểm tra lại phòng ban đủ điều kiện dưới khóa hàng (lockForUpdate) và ghi TaskHistory trong cùng transaction.
      *
      * @param  array<string, mixed>  $data
      */
     public function createTask(array $data, User $actor): DepartmentTask
     {
         return DB::transaction(function () use ($data, $actor): DepartmentTask {
-            $startAt = isset($data['start_at']) && $data['start_at'] !== ''
-                ? Carbon::parse($data['start_at'], config('app.display_timezone', 'Asia/Ho_Chi_Minh'))->utc()
-                : now('UTC');
+            $departmentId = (int) ($data['department_id'] ?? 0);
 
-            $deadlineAt = Carbon::parse($data['deadline_at'], config('app.display_timezone', 'Asia/Ho_Chi_Minh'))->utc();
+            $departmentIsEligible = Department::query()
+                ->eligibleForTaskAssignment()
+                ->whereKey($departmentId)
+                ->lockForUpdate()
+                ->exists();
+
+            if (! $departmentIsEligible) {
+                throw ValidationException::withMessages([
+                    'department_id' => 'Phòng ban được chọn không tồn tại, đã ngừng hoạt động hoặc chưa có Trưởng phòng đủ điều kiện tiếp nhận.',
+                ]);
+            }
+
+            $nowUtc = CarbonImmutable::now('UTC');
+            $startAt = self::parseDisplayDateTimeToUtc($data['start_at'] ?? null) ?? $nowUtc;
+            $deadlineAt = self::parseDisplayDateTimeToUtc($data['deadline_at'] ?? null);
+
+            if (! ($deadlineAt instanceof CarbonImmutable)) {
+                throw ValidationException::withMessages([
+                    'deadline_at' => 'Thời hạn hoàn thành không hợp lệ.',
+                ]);
+            }
+
+            if ($deadlineAt->lessThanOrEqualTo($nowUtc)) {
+                throw ValidationException::withMessages([
+                    'deadline_at' => 'Thời hạn hoàn thành phải lớn hơn thời điểm hiện tại.',
+                ]);
+            }
+
+            if ($deadlineAt->lessThanOrEqualTo($startAt)) {
+                throw ValidationException::withMessages([
+                    'deadline_at' => 'Thời hạn hoàn thành phải sau thời điểm bắt đầu.',
+                ]);
+            }
 
             $task = DepartmentTask::query()->create([
-                'department_id' => $data['department_id'],
+                'department_id' => $departmentId,
                 'created_by' => $actor->id,
                 'title' => $data['title'],
                 'description' => $data['description'],
@@ -60,13 +125,32 @@ class DepartmentTaskService
     }
 
     /**
-     * Mandatory acceptance of a department task by its Manager (FR-20, BR-10).
-     * Moves status from PENDING_ACCEPTANCE -> IN_PROGRESS.
+     * Xác nhận tiếp nhận nhiệm vụ phòng ban bắt buộc của Trưởng phòng (FR-20, BR-10).
+     *
+     * Khóa bản ghi nhiệm vụ và phòng ban trong transaction để kiểm tra lại Trưởng phòng hiện tại,
+     * chuyển trạng thái PENDING_ACCEPTANCE -> IN_PROGRESS và ghi lịch sử ACCEPTED.
+     *
+     * @throws AuthorizationException
      */
     public function acceptTask(DepartmentTask $task, User $actor, ?string $acceptanceNote = null): DepartmentTask
     {
         return DB::transaction(function () use ($task, $actor, $acceptanceNote): DepartmentTask {
             $lockedTask = DepartmentTask::query()->lockForUpdate()->findOrFail($task->id);
+
+            $isCurrentEligibleManager = Department::query()
+                ->eligibleForTaskAssignment()
+                ->whereKey($lockedTask->department_id)
+                ->whereHas('manager', static function (Builder $employeeQuery) use ($actor): void {
+                    $employeeQuery->where('employees.user_id', $actor->id);
+                })
+                ->lockForUpdate()
+                ->exists();
+
+            if (! $isCurrentEligibleManager) {
+                throw new AuthorizationException(
+                    'Bạn không còn là Trưởng phòng hợp lệ của phòng ban đang hoạt động này nên không thể tiếp nhận nhiệm vụ.'
+                );
+            }
 
             if ($lockedTask->status !== DepartmentTaskStatus::PENDING_ACCEPTANCE) {
                 throw ValidationException::withMessages([
@@ -80,7 +164,7 @@ class DepartmentTaskService
             $lockedTask->update([
                 'status' => DepartmentTaskStatus::IN_PROGRESS,
                 'accepted_by' => $actor->id,
-                'accepted_at' => now('UTC'),
+                'accepted_at' => CarbonImmutable::now('UTC'),
                 'issue_note' => $note,
             ]);
 
@@ -101,8 +185,9 @@ class DepartmentTaskService
     }
 
     /**
-     * Shared history logger for both TV3 (department_tasks) and TV4 (tasks).
-     * Enforces the Exclusive Arc rule: exactly one of departmentTaskId or taskId must be set.
+     * Ghi nhận lịch sử thao tác dùng chung cho nhiệm vụ phòng ban (TV3) và công việc cá nhân (TV4).
+     *
+     * Áp dụng quy tắc Exclusive Arc: chỉ được truyền đúng một trong hai khóa departmentTaskId hoặc taskId.
      */
     public function recordHistory(
         User $actor,
@@ -131,7 +216,7 @@ class DepartmentTaskService
             'old_assignee_id' => $oldAssigneeId,
             'new_assignee_id' => $newAssigneeId,
             'reason' => $reason,
-            'created_at' => now('UTC'),
+            'created_at' => CarbonImmutable::now('UTC'),
         ]);
     }
 }

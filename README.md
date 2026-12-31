@@ -1,169 +1,219 @@
-# Workvia — Website quản lý phòng ban và quy trình nội bộ doanh nghiệp
+# Workvia — Hệ thống Quản lý Phòng ban và Quy trình Nội bộ Doanh nghiệp
 
-Đồ án môn học Lập trình Web với PHP và Framework (kỳ 1 2026) — Nhóm 6 thành viên (`TV1`–`TV6`), thời gian triển khai 6 tuần.
+## 1. Giới thiệu
 
----
+**Workvia** là ứng dụng web fullstack phục vụ quản lý cơ cấu tổ chức phòng ban, phân công và theo dõi nhiệm vụ nội bộ doanh nghiệp theo quy trình phân cấp (Giám đốc → Trưởng phòng → Nhân viên).
 
-## 1. Giới thiệu & Mục tiêu dự án
-
-**Workvia** tập trung hóa cơ cấu tổ chức (phòng ban, chức vụ, nhân viên) và quy trình phối hợp nội bộ doanh nghiệp:
-- **Giám đốc (`DIRECTOR`)** giao nhiệm vụ cấp phòng ban và là cấp xác nhận hoàn thành cuối cùng.
-- **Trưởng phòng (`MANAGER`)** bắt buộc tiếp nhận nhiệm vụ, phân công công việc con cho nhân viên cùng phòng, nghiệm thu và gửi báo cáo.
-- **Nhân viên (`EMPLOYEE`)** thực hiện công việc, nộp kết quả/minh chứng theo phiên bản và theo dõi tiến độ.
-- **Quản trị viên (`ADMIN`)** cấp/quản trị tài khoản, tổ chức và theo dõi nhật ký kỹ thuật (không duyệt thay nghiệp vụ).
-- Các phân hệ hỗ trợ: Lịch họp & RSVP, Thông báo chung, Notification cá nhân đồng bộ, Scheduler nhắc deadline mỗi giờ, Thống kê/Dashboard và Xuất Excel `.xlsx`.
+Hệ thống áp dụng kiến trúc **Laravel Fullstack Modular Monolith** (MVC kết hợp Service Layer, Server-side Rendering bằng Blade).
 
 ---
 
-## 2. Technology Stack
+## 2. Công nghệ sử dụng
 
-- **Backend:** PHP `8.4`, Laravel Framework `13.x`, Composer `2.x`, Eloquent ORM.
-- **Frontend:** Laravel Blade (Server-side Rendering), Vite `7.x`, Node.js `26 LTS`, Tabler + Bootstrap 5 *(tích hợp ở giai đoạn UI)*.
-- **Database:** MySQL Community Server `8.0+` / `8.4 LTS` (`utf8mb4` / `utf8mb4_unicode_ci`, lưu thời gian **UTC**, hiển thị `Asia/Ho_Chi_Minh`).
-- **Testing & Quality:** PHPUnit `12.x`, Laravel Pint (`PSR-12`).
-- **Dev Tooling (tùy chọn):** CodeGraph CLI/MCP (không phải runtime dependency — ứng dụng chạy và test bình thường khi chưa cài CodeGraph).
-
----
-
-## 3. Architecture Overview
-
-- **Laravel Fullstack — Modular Monolith:** Một repository, một ứng dụng Laravel, một cơ sở dữ liệu MySQL (không tách SPA/REST API riêng).
-- **MVC + Service Layer:** Controller mỏng → Form Request validate → Policy kiểm quyền → Service xử lý nghiệp vụ & `DB::transaction()` → Eloquent Model → Blade View.
-- Chi tiết kiến trúc và sơ đồ xem tại [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- **Backend:** PHP 8.4, Laravel 13.x, Eloquent ORM, Session-based Authentication, Laravel Policy & Middleware.
+- **Database:** MySQL 8.x (`utf8mb4_unicode_ci`), SQLite (`:memory:`) cho kiểm thử nhanh.
+- **Frontend:** Laravel Blade, Tabler Core 1.8.6, Tabler Icons Webfont 3.62.0, Bootstrap 5 (đi kèm Tabler), Vite 7, Axios.
+- **Kiểm thử & Chất lượng mã nguồn:** PHPUnit 12, Laravel Pint (PSR-12).
 
 ---
 
-## 4. Environment Requirements
+## 3. Yêu cầu môi trường
 
-- Windows 11 (PowerShell) hoặc macOS/Linux.
-- PHP `8.4+` với các extensions: `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `hash`, `mbstring`, `openssl`, `pcre`, `PDO`, `pdo_mysql`, `pdo_sqlite` *(cho PHPUnit SQLite in-memory)*, `session`, `tokenizer`, `xml`, `zip`, `intl`, `bcmath`.
-- Composer `2.x`, Node.js `24+` / `26 LTS`, MySQL `8.0+`, Git `2.45+`.
-- **Lưu ý Windows PowerShell:** Sử dụng `npm.cmd` thay cho `npm` nếu PowerShell chặn `npm.ps1` (không hạ thấp ExecutionPolicy toàn hệ thống).
+- PHP >= 8.4 (đầy đủ extensions: `pdo_mysql`, `pdo_sqlite`, `mbstring`, `openssl`, `fileinfo`, `xml`, `ctype`, `json`).
+- Composer 2.x.
+- Node.js >= 20 và npm (trên Windows PowerShell sử dụng `npm.cmd` nếu chính sách ExecutionPolicy hạn chế script `.ps1`).
+- MySQL Server 8.x.
+- Git.
 
 ---
 
-## 5. Installation Guide
+## 4. Hướng dẫn clone và cài đặt
 
-```powershell
-# 1. Clone repository và chuyển nhánh develop
+```bash
 git clone https://github.com/minhphuong2701/department_management.git
 cd department_management
-git checkout develop
 
-# 2. Cài đặt dependencies theo đúng lockfile
 composer install
-npm.cmd ci   # hoặc: npm ci (trên Git Bash / macOS / Linux)
-
-# 3. Tạo file .env local và sinh APP_KEY
-Copy-Item .env.example .env
+npm.cmd ci
+copy .env.example .env
 php artisan key:generate
 ```
 
 ---
 
-## 6. Database Setup
+## 5. Cấu hình `.env` và MySQL
 
-Hệ thống tách biệt rõ **3 môi trường dữ liệu**:
+Tạo hai database riêng biệt trên MySQL local với charset `utf8mb4` và collation `utf8mb4_unicode_ci`:
 
-1. **Development Database (`workvia`):** MySQL local, tài khoản riêng `workvia_user` (chỉ cấp quyền trên `workvia.*`, không dùng `root`), điền thông tin vào `.env`.
-2. **Testing Database nhanh (`sqlite :memory:`):** Cấu hình mặc định trong `phpunit.xml` cho `php artisan test`.
-3. **MySQL Integration Testing Database (`workvia_testing`):** Database MySQL test cô lập với tài khoản riêng `workvia_test_user` (chỉ cấp quyền trên `workvia_testing.*`), cấu hình trong `.env.testing` (sao chép từ `.env.testing.example`).
+- `workvia` — cơ sở dữ liệu phát triển (development).
+- `workvia_testing` — cơ sở dữ liệu kiểm thử tự động (tài khoản riêng `workvia_test_user` chỉ có quyền trên `workvia_testing`).
 
-Chi tiết câu lệnh SQL khởi tạo xem tại [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).
+Cấu hình các biến cơ bản trong `.env`:
+
+```env
+APP_NAME=Workvia
+APP_ENV=local
+APP_TIMEZONE=UTC
+APP_DISPLAY_TIMEZONE=Asia/Ho_Chi_Minh
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=workvia
+DB_USERNAME=workvia_user
+DB_PASSWORD=<mat_khau_mysql_local>
+DB_TIMEZONE=+00:00
+
+# Mật khẩu tài khoản mẫu khi chạy seeder ở môi trường local (không commit lên Git)
+DEV_ADMIN_PASSWORD=
+DEV_DIRECTOR_PASSWORD=
+DEV_ORGANIZATION_USER_PASSWORD=
+```
+
+> **Quy ước múi giờ:** Toàn bộ thời gian trong database và xử lý backend dùng **UTC** (`APP_TIMEZONE=UTC`, `DB_TIMEZONE=+00:00`). Dữ liệu nhập từ người dùng và hiển thị giao diện dùng `Asia/Ho_Chi_Minh`.
 
 ---
 
-## 7. Migration & Seeder
+## 6. Chạy Migration và Seeder an toàn
 
-```powershell
-# Chạy migration trên database development workvia
+```bash
+# Tạo/cập nhật bảng dữ liệu theo thứ tự phụ thuộc
 php artisan migrate
 
-# Seed 4 vai trò cố định (ADMIN, DIRECTOR, MANAGER, EMPLOYEE) — idempotent
-php artisan db:seed --class=RoleSeeder
+# Chạy dữ liệu mẫu (RoleSeeder chạy mọi môi trường; các seeder mẫu chỉ chạy ở local/testing)
+php artisan db:seed
 ```
 
-### Thiết lập DevelopmentUserSeeder an toàn (chỉ cho môi trường local)
-`DevelopmentUserSeeder` chỉ chạy trong môi trường `local`/`testing`, **không** chứa mật khẩu mặc định công khai và **không** ghi đè tài khoản đã tồn tại. Để tạo tài khoản `admin` và `director` trên máy local, tự điền mật khẩu riêng của bạn vào `.env` local (file này đã được `.gitignore`):
-
-```ini
-DEV_ADMIN_PASSWORD=<mat_khau_rieng_may_local>
-DEV_DIRECTOR_PASSWORD=<mat_khau_rieng_may_local>
-```
-
-Sau đó chạy:
-
-```powershell
-php artisan db:seed --class=DevelopmentUserSeeder
-```
-
-*(Tài khoản mẫu `MANAGER` và `EMPLOYEE` bắt buộc gắn hồ sơ `employees` theo `BR-01` nên sẽ được tích hợp cùng `OrganizationSeeder` của TV2.)*
+> **Cảnh báo:** Không chạy `php artisan migrate:fresh` hoặc `php artisan db:wipe` trên cơ sở dữ liệu đang chứa dữ liệu cần bảo toàn.
 
 ---
 
-## 8. Running Application
+## 7. Chạy Laravel và Vite
 
-```powershell
-# Terminal 1: Khởi chạy Laravel server (http://127.0.0.1:8000)
+Mở hai cửa sổ terminal:
+
+```bash
+# Terminal 1: Khởi chạy máy chủ Laravel
 php artisan serve
 
-# Terminal 2: Khởi chạy Vite dev server (hoặc npm.cmd run build để build tĩnh)
+# Terminal 2: Biên dịch tài nguyên Frontend (dev mode)
 npm.cmd run dev
 ```
 
----
+Để build bản production cho kiểm tra:
 
-## 9. Automated Testing
-
-Các automated test kế thừa `Tests\TestCase` đều đi qua lớp bảo vệ fail-fast `Tests\Support\TestingDatabaseGuard` (chạy trước `RefreshDatabase`, kiểm tra `APP_ENV`, từ chối `DB_URL` override và xác minh live `SELECT DATABASE()` / `CURRENT_USER()` khi dùng MySQL) nhằm ngăn chạy nhầm lệnh phá hủy lên `workvia`. *(Lưu ý: Guard chỉ bảo vệ các test kế thừa `Tests\TestCase`, không thay thế cẩn trọng khi chạy trực tiếp lệnh Artisan CLI ngoài phạm vi test.)*
-
-```powershell
-# Bộ test nhanh trên SQLite in-memory
-php artisan test
-
-# Bộ test tích hợp trên MySQL test riêng (yêu cầu đã cấu hình .env.testing & workvia_testing)
-.\vendor\bin\phpunit.bat -c phpunit.mysql.xml
+```bash
+npm.cmd run build
 ```
 
 ---
 
-## 10. Git Workflow
+## 8. Hướng dẫn chạy kiểm thử
 
-- `main`: Nhánh ổn định cho demo & bàn giao (không push trực tiếp).
-- `develop`: Nhánh tích hợp chung (chỉ merge qua Pull Request có review).
-- `feature/<task-id>-<mo-ta>` / `fix/<task-id>-<mo-ta>`: Tạo từ `develop`.
-- Chi tiết quy ước commit và xử lý conflict xem tại [docs/GIT_WORKFLOW.md](docs/GIT_WORKFLOW.md).
+Hệ thống được bảo vệ bởi `Tests\Support\TestingDatabaseGuard` — chỉ cho phép chạy kiểm thử trên SQLite `:memory:` hoặc MySQL `workvia_testing` với tài khoản `workvia_test_user`, ngăn tuyệt đối việc tác động vào database `workvia`.
 
----
+```bash
+# Chạy toàn bộ bộ test trên SQLite :memory:
+php artisan test
 
-## 11. Documentation
+# Chạy thứ tự ngẫu nhiên để kiểm tra tính độc lập của test
+.\vendor\bin\phpunit.bat --order-by=random
 
-- [AGENTS.md](AGENTS.md) — Quy tắc làm việc cho AI Coding Agents & CodeGraph Policy.
-- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — Kiến trúc tổng thể, request lifecycle và timezone UTC.
-- [docs/CODING_CONVENTIONS.md](docs/CODING_CONVENTIONS.md) — PSR-12, Laravel conventions & Security checklist.
-- [docs/DATABASE_MIGRATION_PLAN.md](docs/DATABASE_MIGRATION_PLAN.md) — Lược đồ 17 bảng, thứ tự migration và constraints.
-- [docs/MODULE_OWNERSHIP.md](docs/MODULE_OWNERSHIP.md) — Phân công 6 thành viên & danh sách file dùng chung.
-- [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md) — Hướng dẫn chi tiết Windows PowerShell.
-- [docs/CODEGRAPH.md](docs/CODEGRAPH.md) — Hướng dẫn công cụ CodeGraph (tùy chọn).
-- **Tài liệu đặc tả (`srs/`):** Bộ tài liệu SRS/SDD/Diagram gốc được chia sẻ nội bộ nhóm và **không đưa lên repository public** (đã được loại trừ trong `.gitignore`).
+# Chạy kiểm thử tích hợp trên MySQL workvia_testing (yêu cầu file .env.testing local)
+.\vendor\bin\phpunit.bat -c phpunit.mysql.xml
+
+# Kiểm tra chuẩn định dạng PSR-12 bằng Laravel Pint
+.\vendor\bin\pint.bat --test
+```
 
 ---
 
-## 12. Team Module Ownership (6 thành viên)
+## 9. Cấu trúc thư mục chính
 
-| Thành viên | Module phụ trách (Backend + Frontend) | Bảng sở hữu |
-| :---: | :--- | :--- |
-| **TV1** | Auth & System Foundation, Shared UI/Export, Audit Logs | `roles`, `users`, `audit_logs` |
-| **TV2** | Organization & Dashboard (Departments, Positions, Employees) | `departments`, `positions`, `employees` |
-| **TV3** | Department Tasks, Reports & Director Approval | `department_tasks`, `department_task_reports`, `task_histories` |
-| **TV4** | Individual Tasks, Submissions, Review & Attachments | `tasks`, `task_submissions`, `task_attachments` |
-| **TV5** | Meetings, Participants/RSVP & Announcements | `meetings`, `meeting_participants`, `announcements` |
-| **TV6** | Personal Notifications & Deadline Reminder Scheduler | `notifications`, `deadline_reminders` |
+```text
+app/
+├── Enums/              # RoleCode, DepartmentTaskStatus, TaskStatus
+├── Exceptions/         # InvalidSessionVersionException
+├── Http/
+│   ├── Controllers/    # Auth/, Task/ (Controller mỏng, gọi Request + Policy + Service)
+│   ├── Middleware/     # EnsureAccountState, EnsureUserHasRole
+│   └── Requests/       # Form Request validation và thông báo lỗi tiếng Việt
+├── Models/             # Role, User, AuditLog, Position, Department, Employee,
+│                       # DepartmentTask, DepartmentTaskReport, TaskHistory,
+│                       # Task, TaskSubmission, TaskAttachment
+├── Policies/           # DepartmentTaskPolicy (kiểm tra quyền theo vai trò & phạm vi)
+└── Services/           # Auth/, Task/ (nghiệp vụ, DB::transaction, lockForUpdate)
+database/
+├── factories/          # UserFactory
+├── migrations/         # Theo thứ tự phụ thuộc TV1 -> TV2 -> TV3 -> TV4
+└── seeders/            # RoleSeeder, DevelopmentUserSeeder, OrganizationSeeder,
+                        # DepartmentTaskSeeder, TaskSeeder
+resources/
+├── css/                # app.css (Tabler + Workvia theme), auth.css
+├── js/                 # app.js, bootstrap.js (Axios CSRF), auth.js
+└── views/
+    ├── layouts/        # app.blade.php (Main), guest.blade.php (Auth)
+    ├── partials/       # sidebar, header, breadcrumbs, footer
+    ├── components/     # ui/ (alert, badge, card, empty-state, modal, page-header),
+    │                   # forms/ (input, select, textarea)
+    ├── auth/           # login, change-password
+    ├── department-tasks/ # index, create, show
+    └── errors/         # 403
+routes/
+├── web.php             # Nạp các file route theo module
+├── auth.php            # Đăng nhập, đăng xuất, đổi mật khẩu
+└── department-tasks.php # Nhiệm vụ phòng ban
+```
 
 ---
 
-## 13. Current Implementation Status
+## 10. Quy ước phát triển Laravel Fullstack
 
-- **Trạng thái tổng thể `W1-1`:** **`IN PROGRESS`**
-- **Đã hoàn thành giai đoạn nền tảng (`W1-1.1` đến `W1-1.6`):** Khởi tạo Laravel 13, cấu trúc thư mục & route modular cho 6 thành viên, cấu hình MySQL + UTC timezone, Database Foundation của TV1 (`roles`, `users`, `audit_logs`, `RoleCode`, `Role`/`User`/`AuditLog` models, `UserFactory`, `RoleSeeder`, `DevelopmentUserSeeder`, `DatabaseSeeder`), `TestingDatabaseGuard`, automated tests (SQLite & MySQL integration) và bộ tài liệu phát triển.
-- **Các phần còn lại của `W1-1` & giai đoạn tiếp theo (chưa triển khai):** Authentication (Login/Logout/Password), Authorization (Middleware/Policy), Common Blade Layout & Shared Components (Tabler + Bootstrap 5), `AuditLogService`, tích hợp đủ 4 tài khoản mẫu cùng TV2 (`employees`), và toàn bộ module nghiệp vụ TV2–TV6.
+- **Controller:** Mỏng, chỉ tiếp nhận HTTP request, gọi Form Request / `Gate::authorize` / Service và trả về View hoặc Redirect.
+- **Form Request:** Chịu trách nhiệm validate dữ liệu đầu vào với thông báo lỗi tiếng Việt rõ ràng; không tin tưởng ID người thao tác hay trạng thái do client gửi lên.
+- **Service:** Xử lý nghiệp vụ, chuyển trạng thái tường minh, dùng `DB::transaction()` và `lockForUpdate()` khi cập nhật trạng thái nhạy cảm.
+- **Model:** Khai báo `#[Fillable]` an toàn (không cho mass-assign `role_id`, `is_active`, `must_change_password`, `session_version`), typed Eloquent relationships, Enum casts và Query Scopes dùng chung.
+- **Không xóa vật lý** bản ghi đã có lịch sử nghiệp vụ (ưu tiên `is_active = false` và `restrictOnDelete`).
+
+---
+
+## 11. Quy ước đặt tên Route và sử dụng Blade Layout
+
+- **Route naming:** Chuẩn RESTful theo module (`department-tasks.index`, `department-tasks.create`, `department-tasks.store`, `department-tasks.show`, `department-tasks.accept`, ...).
+- **Blade Layout:** Mọi trang nội bộ phải kế thừa `@extends('layouts.app')` và tái sử dụng các component dùng chung `<x-ui.*>`, `<x-forms.*>`.
+- **Sidebar:** Tự động kiểm tra `Route::has(...)` cho các module chưa tích hợp và ẩn menu theo vai trò; không nạp Bootstrap CDN hay Tailwind riêng trong view con.
+
+---
+
+## 12. Quy ước phân quyền
+
+Hệ thống có 4 vai trò cố định (`App\Enums\RoleCode`): `ADMIN`, `DIRECTOR`, `MANAGER`, `EMPLOYEE`.
+
+- **Middleware bắt buộc cho route nội bộ:** `['auth', 'account.active', 'role:...']`.
+  - `account.active` (`EnsureAccountState`): xác minh tài khoản đang hoạt động (`is_active`), kiểm tra `session_version` chống dùng lại phiên cũ và ép đổi mật khẩu khi `must_change_password = true`.
+  - `role:...` (`EnsureUserHasRole`): kiểm tra vai trò ở lớp route, fail-closed `403`.
+- **Policy bắt buộc ở backend:** Mọi hành động trên bản ghi phải gọi Policy kiểm tra phạm vi phòng ban/quyền sở hữu. `ADMIN` không mặc định vượt qua (bypass) các bước phê duyệt hoặc tiếp nhận nghiệp vụ.
+- **Kiểm thử phân quyền:** Sử dụng trait `Tests\Concerns\InteractsWithAuthenticatedUsers` (`$this->actingAsActiveUser($user)`) để đồng bộ `session_version` thực tế.
+
+---
+
+## 13. Quy trình Git và Pull Request
+
+- Không push trực tiếp lên `main` hoặc `develop`.
+- Tạo nhánh feature/fix từ nhánh tích hợp hoặc `develop`, đặt tên rõ phạm vi (`feature/...`, `fix/...`, `chore/...`).
+- Sử dụng Conventional Commits (`feat(...)`, `fix(...)`, `test(...)`, `refactor(...)`, `chore(...)`, `merge(...)`).
+- Không commit `.env`, `.env.testing`, `vendor/`, `node_modules/`, `public/build/`, mật khẩu hay dữ liệu nhạy cảm.
+- Chạy đầy đủ `php artisan test`, `npm.cmd run build` và `pint --test` trước khi tạo Pull Request.
+
+---
+
+## 14. Các module đã tích hợp thực tế
+
+| Module | Phạm vi đã tích hợp | Trạng thái |
+| --- | --- | --- |
+| **Nền tảng & Xác thực (TV1)** | Database Foundation (`roles`, `users`, `audit_logs`), Đăng nhập/Đăng xuất, Đổi mật khẩu & Bắt buộc đổi mật khẩu, `EnsureAccountState`, `EnsureUserHasRole`, Common Layout Tabler & Shared Components | Đã tích hợp |
+| **Tổ chức (TV2)** | Migrations, Models (`Position`, `Department`, `Employee`, `User::employee`), `OrganizationSeeder` (CRUD & Dashboard thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng |
+| **Nhiệm vụ phòng ban (TV3)** | Migrations (`department_tasks`, `department_task_reports`, `task_histories`), Giao nhiệm vụ (`FR-19`), Tiếp nhận bắt buộc (`FR-20`), Chuẩn hóa múi giờ & điều kiện phòng ban, Giao diện Tabler (Báo cáo & xác nhận cuối thuộc giai đoạn tiếp theo) | Đã tích hợp giao & tiếp nhận |
+| **Công việc cá nhân (TV4)** | Migrations (`tasks`, `task_submissions`, `task_attachments`, FK `task_histories.task_id`), Enum `TaskStatus`, Models, `AttachmentStorage`, `TaskSeeder` (Controller, Policy & Blade Views thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng dữ liệu |
+| **Lịch họp & Thông báo chung (TV5)** | Migrations & Models `meetings`, `meeting_participants` (Announcements, Controller, Policy & Blade Views thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng lịch họp |
+| **Thông báo & Nhắc hạn (TV6)** | Migrations (`notifications`, `deadline_reminders`), Enums, Models, `NotificationService`, `NotificationController`, giao diện `/notifications` tích hợp chuông thông báo trên Header (Scheduler & nút đánh dấu đã đọc thuộc giai đoạn tiếp theo) | Đã tích hợp nền tảng & giao diện |

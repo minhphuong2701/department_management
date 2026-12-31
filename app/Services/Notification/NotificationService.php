@@ -141,7 +141,17 @@ class NotificationService
                 return false;
             }
 
-            $this->notifyUsers([$recipientId], $eventKey, $title, $summary, $targetTypeValue, $targetId);
+            $created = $this->notifyUsers([$recipientId], $eventKey, $title, $summary, $targetTypeValue, $targetId);
+
+            // Không trả về thành công và không giữ bản ghi nhắc hạn mồ côi khi thông báo cá nhân không được tạo mới.
+            if ($created === 0) {
+                DeadlineReminder::query()
+                    ->where('event_key', $eventKey)
+                    ->where('recipient_id', $recipientId)
+                    ->delete();
+
+                return false;
+            }
 
             return true;
         });

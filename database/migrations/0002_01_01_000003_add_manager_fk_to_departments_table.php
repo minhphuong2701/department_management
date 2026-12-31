@@ -9,17 +9,17 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('departments', function (Blueprint $table) {
-            $table->foreign('manager_id')
+            $table->foreign('manager_employee_id')
                 ->references('id')
                 ->on('employees')
-                ->nullOnDelete();
+                ->restrictOnDelete();
         });
     }
 
     public function down(): void
     {
         Schema::table('departments', function (Blueprint $table) {
-            $table->dropForeign(['manager_id']);
+            $table->dropForeign(['manager_employee_id']);
         });
     }
 };

@@ -22,13 +22,23 @@ class TaskSubmission extends Model
 {
     public $timestamps = false;
 
+    /**
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
-        return ['submitted_at' => 'datetime', 'reviewed_at' => 'datetime'];
+        return [
+            'task_id' => 'integer',
+            'submitted_by' => 'integer',
+            'reviewed_by' => 'integer',
+            'version_no' => 'integer',
+            'submitted_at' => 'datetime',
+            'reviewed_at' => 'datetime',
+        ];
     }
 
     /**
-     * Task this submission belongs to.
+     * Công việc cá nhân mà lần nộp kết quả này thuộc về.
      *
      * @return BelongsTo<Task, $this>
      */
@@ -38,7 +48,27 @@ class TaskSubmission extends Model
     }
 
     /**
-     * Files attached to this submission.
+     * Tài khoản nhân viên đã nộp phiên bản kết quả này.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function submitter(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'submitted_by');
+    }
+
+    /**
+     * Tài khoản Trưởng phòng thực hiện nghiệm thu phiên bản này.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function reviewer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'reviewed_by');
+    }
+
+    /**
+     * Danh sách tệp đính kèm thuộc lần nộp kết quả này.
      *
      * @return HasMany<TaskAttachment, $this>
      */

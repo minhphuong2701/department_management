@@ -4,25 +4,23 @@ namespace App\Policies;
 
 use App\Enums\DepartmentTaskStatus;
 use App\Enums\RoleCode;
+use App\Models\Department;
 use App\Models\DepartmentTask;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 
 class DepartmentTaskPolicy
 {
     /**
-     * Director and Manager can access the department tasks module.
-     * ADMIN and EMPLOYEE do not have access to this business workflow (BR-02).
+     * Cho phép Giám đốc và Trưởng phòng truy cập module nhiệm vụ phòng ban.
+     * ADMIN và EMPLOYEE không có quyền thao tác luồng nghiệp vụ này (BR-02).
      */
     public function viewAny(User $user): bool
     {
-        return $user->hasRole(RoleCode::DIRECTOR)
-            || $user->hasRole(RoleCode::MANAGER);
+        return $user->hasAnyRole(RoleCode::DIRECTOR, RoleCode::MANAGER);
     }
 
     /**
-     * Director views all department tasks; Manager views only their own department's tasks.
+     * Giám đốc xem toàn bộ nhiệm vụ; Trưởng phòng chỉ xem nhiệm vụ thuộc phòng ban đang quản lý.
      */
     public function view(User $user, DepartmentTask $departmentTask): bool
     {
@@ -38,7 +36,7 @@ class DepartmentTaskPolicy
     }
 
     /**
-     * Only the Director can assign new department-level tasks (FR-19).
+     * Chỉ Giám đốc mới có quyền giao nhiệm vụ cấp phòng ban mới (FR-19).
      */
     public function create(User $user): bool
     {
@@ -46,8 +44,8 @@ class DepartmentTaskPolicy
     }
 
     /**
-     * Only the Manager of the assigned department can accept a task,
-     * and only while it is PENDING_ACCEPTANCE (FR-20, BR-10).
+     * Chỉ Trưởng phòng hợp lệ của phòng ban được giao mới được tiếp nhận nhiệm vụ
+     * khi nhiệm vụ đang ở trạng thái PENDING_ACCEPTANCE (FR-20, BR-10).
      */
     public function accept(User $user, DepartmentTask $departmentTask): bool
     {
@@ -63,19 +61,14 @@ class DepartmentTaskPolicy
     }
 
     /**
-     * Verify whether the given user is the appointed manager of a department.
-     * Uses query builder safely until TV2 merges Department/Employee models.
+     * Xác minh người dùng có phải là Trưởng phòng đang hoạt động của phòng ban đang hoạt động hay không (BR-01).
      */
     private function isManagerOfDepartment(User $user, int $departmentId): bool
     {
-        if (! Schema::hasTable('departments') || ! Schema::hasTable('employees')) {
-            return false;
-        }
-
-        return DB::table('departments')
-            ->join('employees', 'departments.manager_employee_id', '=', 'employees.id')
-            ->where('departments.id', $departmentId)
-            ->where('employees.user_id', $user->id)
+        return Department::query()
+            ->eligibleForTaskAssignment()
+            ->whereKey($departmentId)
+            ->whereHas('manager', static fn ($employeeQuery) => $employeeQuery->where('employees.user_id', $user->id))
             ->exists();
     }
 }
