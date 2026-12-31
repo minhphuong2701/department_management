@@ -11,9 +11,23 @@
 </head>
 <body class="d-flex flex-column">
     <div class="page page-center">
+        @php
+            $brandUrl = url('/');
+            $guestAuthUser = auth()->user();
+
+            if ($guestAuthUser !== null) {
+                $brandUrl = $guestAuthUser->must_change_password && \Illuminate\Support\Facades\Route::has('password.edit')
+                    ? route('password.edit')
+                    : (\Illuminate\Support\Facades\Route::has('dashboard.index')
+                        ? route('dashboard.index')
+                        : (\Illuminate\Support\Facades\Route::has('home') ? route('home') : url('/')));
+            } elseif (\Illuminate\Support\Facades\Route::has('login')) {
+                $brandUrl = route('login');
+            }
+        @endphp
         <div class="container container-tight py-4">
             <div class="text-center mb-4">
-                <a href="{{ url('/') }}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
+                <a href="{{ $brandUrl }}" class="d-inline-flex align-items-center gap-2 text-decoration-none">
                     <img src="{{ asset('images/workvia-logo.svg') }}" alt="" width="38" height="38">
                     <span class="fs-2 fw-bold text-body" style="letter-spacing: -0.04em;">{{ config('app.name', 'Workvia') }}</span>
                 </a>

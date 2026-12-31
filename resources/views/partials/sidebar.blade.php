@@ -11,6 +11,9 @@
     }
 
     $allRoles = [RoleCode::ADMIN, RoleCode::DIRECTOR, RoleCode::MANAGER, RoleCode::EMPLOYEE];
+    $dashboardRoute = Route::has('dashboard.index')
+        ? 'dashboard.index'
+        : (Route::has('home') ? 'home' : 'dashboard.index');
 
     $menuGroups = [
         [
@@ -19,8 +22,8 @@
                 [
                     'label' => 'Tổng quan',
                     'icon' => 'ti-layout-dashboard',
-                    'route' => 'dashboard.index',
-                    'active' => ['dashboard.*'],
+                    'route' => $dashboardRoute,
+                    'active' => ['dashboard.*', 'home'],
                     'roles' => $allRoles,
                 ],
                 [
@@ -129,7 +132,7 @@
         </button>
 
         <div class="navbar-brand workvia-brand">
-            <a href="{{ Route::has('dashboard.index') ? route('dashboard.index') : url('/') }}"
+            <a href="{{ Route::has($dashboardRoute) ? route($dashboardRoute) : url('/') }}"
                class="d-inline-flex align-items-center gap-2 text-decoration-none text-reset">
                 <img src="{{ asset('images/workvia-logo.svg') }}" alt="" width="34" height="34">
                 <span>{{ config('app.name', 'Workvia') }}</span>

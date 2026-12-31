@@ -33,7 +33,8 @@ body {
 }
 
 .workvia-breadcrumb-bar + .workvia-page-body {
-    padding-top: 0.75rem;
+    margin-top: 0;
+    padding-top: 0.65rem;
 }
 
 /* Cards aligned with Workvia prototype */
