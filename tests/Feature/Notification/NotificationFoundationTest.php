@@ -9,7 +9,11 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Services\Auth\AuthenticationService;
 use App\Services\Notification\NotificationService;
+use Database\Seeders\DepartmentTaskSeeder;
 use Database\Seeders\NotificationSampleSeeder;
+use Database\Seeders\OrganizationSeeder;
+use Database\Seeders\RoleSeeder;
+use Database\Seeders\TaskSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -230,9 +234,15 @@ class NotificationFoundationTest extends TestCase
     public function test_sample_seeder_is_idempotent(): void
     {
         User::factory()->director()->create();
-        User::factory()->manager()->create();
 
-        $this->seed(NotificationSampleSeeder::class);
+        $this->seed([
+            RoleSeeder::class,
+            OrganizationSeeder::class,
+            DepartmentTaskSeeder::class,
+            TaskSeeder::class,
+            NotificationSampleSeeder::class,
+        ]);
+
         $firstCount = Notification::query()->count();
         $firstReminderCount = DeadlineReminder::query()->count();
 
