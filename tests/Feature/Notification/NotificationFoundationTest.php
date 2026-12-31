@@ -231,6 +231,48 @@ class NotificationFoundationTest extends TestCase
         $this->assertDatabaseCount('notifications', 2);
     }
 
+    /**
+     * Đảm bảo recordReminder không trả về true và không để lại bản ghi nhắc hạn mồ côi
+     * khi thông báo cá nhân tương ứng không thể tạo mới (ví dụ đã tồn tại cùng event_key).
+     */
+    public function test_record_reminder_returns_false_and_leaves_no_orphan_when_notification_not_created(): void
+    {
+        $user = User::factory()->employee()->create();
+        $service = app(NotificationService::class);
+        $deadline = Carbon::parse('2026-12-31 12:00:00', 'UTC');
+
+        $eventKey = $service->buildReminderEventKey(
+            NotificationTargetType::TASK->value,
+            77,
+            $user->id,
+            ReminderType::DUE_SOON->value,
+            $deadline
+        );
+
+        Notification::query()->create([
+            'event_key' => $eventKey,
+            'user_id' => $user->id,
+            'title' => 'Thông báo đã tồn tại trước đó',
+            'summary' => 'Trùng event_key với nhắc hạn sắp ghi.',
+            'target_type' => NotificationTargetType::TASK->value,
+            'target_id' => 77,
+        ]);
+
+        $recorded = $service->recordReminder(
+            targetType: NotificationTargetType::TASK,
+            targetId: 77,
+            recipient: $user,
+            reminderType: ReminderType::DUE_SOON,
+            deadlineAt: $deadline,
+            title: 'Công việc sắp đến hạn',
+            summary: 'Không được ghi nhận thành công khi thông báo không được tạo mới.',
+        );
+
+        $this->assertFalse($recorded);
+        $this->assertDatabaseCount('deadline_reminders', 0);
+        $this->assertDatabaseCount('notifications', 1);
+    }
+
     public function test_sample_seeder_is_idempotent(): void
     {
         User::factory()->director()->create();

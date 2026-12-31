@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Notification\NotificationService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Carbon;
 
 class NotificationSampleSeeder extends Seeder
 {
@@ -77,18 +78,25 @@ class NotificationSampleSeeder extends Seeder
     }
 
     /**
-     * Tạo nhắc hạn mẫu gắn với deadline_at thật của một công việc cá nhân chưa hoàn thành/hủy.
+     * Tạo nhắc hạn DUE_SOON mẫu gắn với deadline_at thật của công việc cá nhân chưa hoàn thành/hủy,
+     * chưa quá hạn và nằm trong cửa sổ nhắc hạn sắp đến hạn (trong vòng 24 giờ theo FR-55/BR-14).
      */
     private function seedTaskDeadlineReminder(NotificationService $notificationService): void
     {
+        $nowUtc = Carbon::now('UTC');
+        $dueSoonThresholdUtc = $nowUtc->copy()->addHours(24);
+
         $task = Task::query()
             ->whereNotIn('status', [
                 TaskStatus::COMPLETED->value,
                 TaskStatus::CANCELLED->value,
             ])
             ->whereNotNull('deadline_at')
+            ->where('deadline_at', '>', $nowUtc)
+            ->where('deadline_at', '<=', $dueSoonThresholdUtc)
             ->whereHas('assignee', static fn (Builder $query) => $query->where('users.is_active', true))
             ->with('assignee')
+            ->orderBy('deadline_at')
             ->orderBy('id')
             ->first();
 
@@ -111,14 +119,21 @@ class NotificationSampleSeeder extends Seeder
     }
 
     /**
-     * Tạo thông báo mời họp mẫu cho người tham gia đang hoạt động của một cuộc họp thật nếu đã có dữ liệu.
+     * Tạo thông báo mời họp mẫu cho người tham gia đang hoạt động của một cuộc họp thật còn lịch (SCHEDULED),
+     * chưa bị hủy và chưa kết thúc nếu hệ thống đã có dữ liệu cuộc họp.
      */
     private function seedMeetingInvitationNotification(NotificationService $notificationService): void
     {
+        $nowUtc = Carbon::now('UTC');
+
         $participant = MeetingParticipant::query()
             ->where('is_active_invite', true)
-            ->whereHas('meeting', static function (Builder $query): void {
-                $query->where('status', '!=', 'CANCELLED');
+            ->whereHas('meeting', static function (Builder $query) use ($nowUtc): void {
+                $query
+                    ->where('status', 'SCHEDULED')
+                    ->whereNull('cancelled_at')
+                    ->whereNull('completed_at')
+                    ->where('end_at', '>', $nowUtc);
             })
             ->whereHas('user', static fn (Builder $query) => $query->where('users.is_active', true))
             ->with(['meeting', 'user'])

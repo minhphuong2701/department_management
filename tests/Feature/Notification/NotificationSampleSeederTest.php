@@ -279,6 +279,7 @@ class NotificationSampleSeederTest extends TestCase
 
     /**
      * Kiểm tra chạy DatabaseSeeder toàn bộ 2 lần liên tiếp (kể cả khi dịch thời gian) vẫn idempotent hoàn toàn.
+     * Lưu ý: TaskSeeder tạo công việc có hạn +10 ngày (> 24h) nên không sinh nhắc hạn DUE_SOON sai ngữ nghĩa.
      */
     public function test_full_database_seeder_is_idempotent_across_hours(): void
     {
@@ -292,8 +293,8 @@ class NotificationSampleSeederTest extends TestCase
         Carbon::setTestNow(Carbon::parse('2026-12-31 14:00:00', 'UTC'));
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(2, $notificationCount);
-        $this->assertSame(1, $reminderCount);
+        $this->assertSame(1, $notificationCount);
+        $this->assertSame(0, $reminderCount);
         $this->assertDatabaseCount('notifications', $notificationCount);
         $this->assertDatabaseCount('deadline_reminders', $reminderCount);
 
@@ -304,8 +305,81 @@ class NotificationSampleSeederTest extends TestCase
     }
 
     /**
+     * SEED-11: Nhắc hạn DUE_SOON không được chọn công việc đã quá hạn (<= now) hoặc còn quá xa (> 24 giờ).
+     */
+    public function test_seed_11_due_soon_skips_overdue_and_far_future_tasks(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-31 08:00:00', 'UTC'));
+        $fixture = $this->createFullRealDataFixture();
+
+        // Cập nhật công việc mẫu hiện có sang đã quá hạn và thêm một công việc hạn còn 5 ngày (> 24 giờ).
+        $fixture['task']->update([
+            'deadline_at' => Carbon::now('UTC')->subHours(2),
+        ]);
+
+        Task::query()->create([
+            'department_task_id' => $fixture['departmentTask']->id,
+            'assigned_to' => $fixture['employee']->id,
+            'assigned_by' => $fixture['manager']->id,
+            'title' => 'Công việc hạn còn xa',
+            'description' => 'Còn 5 ngày mới đến hạn nên không thuộc cửa sổ DUE_SOON 24 giờ.',
+            'priority' => 'MEDIUM',
+            'start_at' => Carbon::now('UTC')->subDay(),
+            'deadline_at' => Carbon::now('UTC')->addDays(5),
+            'status' => TaskStatus::IN_PROGRESS,
+        ]);
+
+        $this->seed(NotificationSampleSeeder::class);
+
+        $this->assertDatabaseCount('deadline_reminders', 0);
+        $this->assertDatabaseMissing('notifications', [
+            'target_type' => NotificationTargetType::TASK->value,
+        ]);
+    }
+
+    /**
+     * SEED-12: Thông báo mời họp không được chọn cuộc họp đã hoàn thành, đã hủy hoặc đã quá giờ kết thúc.
+     */
+    public function test_seed_12_meeting_notification_skips_completed_cancelled_and_ended_meetings(): void
+    {
+        Carbon::setTestNow(Carbon::parse('2026-12-31 08:00:00', 'UTC'));
+        $fixture = $this->createFullRealDataFixture();
+
+        // Chuyển cuộc họp mẫu hiện có sang trạng thái đã hoàn thành.
+        $fixture['meeting']->update([
+            'status' => 'COMPLETED',
+            'completed_at' => Carbon::now('UTC')->subHour(),
+        ]);
+
+        // Thêm cuộc họp đã quá giờ kết thúc dù status vẫn SCHEDULED.
+        $endedMeeting = Meeting::query()->create([
+            'organizer_id' => $fixture['director']->id,
+            'title' => 'Cuộc họp đã kết thúc theo thời gian',
+            'description' => 'Thời gian kết thúc đã nằm trong quá khứ.',
+            'start_at' => Carbon::now('UTC')->subHours(3),
+            'end_at' => Carbon::now('UTC')->subHour(),
+            'location_or_link' => 'Phòng họp C',
+            'status' => 'SCHEDULED',
+            'version_no' => 1,
+        ]);
+
+        MeetingParticipant::query()->create([
+            'meeting_id' => $endedMeeting->id,
+            'user_id' => $fixture['participant']->id,
+            'response_status' => 'PENDING',
+            'is_active_invite' => true,
+        ]);
+
+        $this->seed(NotificationSampleSeeder::class);
+
+        $this->assertDatabaseMissing('notifications', [
+            'target_type' => NotificationTargetType::MEETING->value,
+        ]);
+    }
+
+    /**
      * Kiểm tra luồng HTTP UI sau khi seed toàn hệ thống: Trưởng phòng mở được liên kết nhiệm vụ phòng ban (200),
-     * Nhân viên thấy nhắc hạn công việc (không có thông báo giả) và bị chặn /department-tasks (403), Admin/Director thấy trạng thái rỗng sạch.
+     * Nhân viên thấy trạng thái thông báo sạch (không có thông báo giả) và bị chặn /department-tasks (403), Admin/Director thấy trạng thái rỗng sạch.
      */
     public function test_seeded_notifications_render_valid_links_and_respect_role_boundaries(): void
     {
@@ -343,7 +417,7 @@ class NotificationSampleSeederTest extends TestCase
         $this->actingAsActiveUser($employee)
             ->get(route('notifications.index'))
             ->assertOk()
-            ->assertSee('Công việc sắp đến hạn')
+            ->assertSee('Chưa có thông báo nào')
             ->assertDontSee('Lời mời tham gia cuộc họp');
 
         $this->actingAsActiveUser($employee)
@@ -480,10 +554,10 @@ class NotificationSampleSeederTest extends TestCase
             'assigned_to' => $employee->id,
             'assigned_by' => $manager->id,
             'title' => 'Hoàn thiện báo cáo kỹ thuật',
-            'description' => 'Công việc cá nhân thật đang thực hiện.',
+            'description' => 'Công việc cá nhân thật đang thực hiện và sắp đến hạn trong 24 giờ.',
             'priority' => 'MEDIUM',
             'start_at' => $now->copy()->subDay(),
-            'deadline_at' => $now->copy()->addDays(3),
+            'deadline_at' => $now->copy()->addHours(12),
             'status' => TaskStatus::IN_PROGRESS,
         ]);
 
