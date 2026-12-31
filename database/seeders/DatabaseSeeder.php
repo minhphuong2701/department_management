@@ -19,9 +19,10 @@ class DatabaseSeeder extends Seeder
             $this->call([
                 DevelopmentUserSeeder::class,
                 OrganizationSeeder::class,
+                DepartmentTaskSeeder::class,
             ]);
         }
 
-        // Integration hook for TV3-TV6 seeders (Tasks, Meetings, Notifications).
+        // Integration hook for TV4-TV6 seeders (Tasks, Meetings, Notifications).
     }
 }
